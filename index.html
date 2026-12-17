@@ -29,6 +29,7 @@ header{background:var(--hdr);color:#fff;position:sticky;top:0;z-index:5}
 .top{max-width:1240px;margin:auto;padding:14px 16px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .top h1{font-size:30px;letter-spacing:.01em;flex:1}
 .top h1 span{color:#ff5a2c}
+.brand{display:flex;align-items:center;gap:12px}.brand img{height:48px;width:auto;display:block}.brand span{font-size:28px}
 #q{background:var(--hdr2);border:1px solid #55565c;border-radius:8px;padding:9px 12px;font-size:16px;width:min(260px,100%);color:#fff}
 #rep{background:#ff4a1c;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:600;min-height:44px}
 #add{background:none;color:#fff;border:1px solid #555;border-radius:8px;padding:10px 14px;font-weight:600;min-height:44px}
@@ -51,6 +52,7 @@ nav a.on{color:#fff;border-bottom-color:#ff4a1c}
  #bk{display:none}
  .hb{padding:6px 10px}
  .top h1{font-size:26px}
+ .brand img{height:40px}.brand span{font-size:24px}
  #q{order:5;flex:1 1 100%;width:100%}
  #rep{margin-left:auto}
  #add,#out,.kbd{display:none}
@@ -70,7 +72,7 @@ nav a.on{color:#fff;border-bottom-color:#ff4a1c}
 main{max-width:1240px;margin:auto;padding:20px 16px 60px}
 </style>
 <header>
-<div class="top"><h1>Burnac <span>fleet</span></h1><input id="q" type="search" placeholder="Search units, issues, VIN…" aria-label="Search"><span class="kbd" title="Press / to search">/</span><button id="add" type="button">Add unit</button><button id="undo" type="button" class="hb" disabled title="Nothing to undo">↶ Undo</button><button id="bk" type="button" class="hb">Backup</button><button id="theme" type="button" class="hb" aria-label="Switch light or dark mode">☾</button><button id="rep" type="button">Report a problem</button><button id="out" type="button" title="Sign out" hidden>Sign out</button></div>
+<div class="top"><h1 class="brand"><img src="logo.png" alt="Burnac Produce" width="96" height="48"><span>Fleet</span></h1><input id="q" type="search" placeholder="Search units, issues, VIN…" aria-label="Search"><span class="kbd" title="Press / to search">/</span><button id="add" type="button">Add unit</button><button id="undo" type="button" class="hb" disabled title="Nothing to undo">↶ Undo</button><button id="bk" type="button" class="hb">Backup</button><button id="theme" type="button" class="hb" aria-label="Switch light or dark mode">☾</button><button id="rep" type="button">Report a problem</button><button id="out" type="button" title="Sign out" hidden>Sign out</button></div>
 <nav id="nav"></nav>
 </header>
 <div id="note" role="status"></div>
@@ -194,7 +196,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 footer{max-width:1240px;margin:auto;padding:0 16px 40px;color:var(--mute);font-size:14px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
 footer button{background:none;border:0;color:inherit;text-decoration:underline;padding:0;min-height:36px}
 </style>
-<div id="auth"><div class="box"><h1>Burnac <span>fleet</span></h1><p>Enter the team password to open the fleet.</p>
+<div id="auth"><div class="box"><img src="logo.png" alt="Burnac Produce" width="160" height="80" style="display:block;margin:0 0 14px"><h1>Fleet</h1><p>Enter the team password to open the fleet.</p>
 <form id="eform"><input id="aemail" type="text" autocomplete="username" value="team" hidden aria-hidden="true">
 <input id="apass" type="password" autocomplete="current-password" placeholder="Team password" required autofocus>
 <input id="aname" type="text" autocomplete="name" placeholder="Your name (shows who made each change)">
