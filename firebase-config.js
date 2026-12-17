@@ -1,10 +1,10 @@
-// Paste your Firebase web app settings here (Firebase console › Project settings › Your apps › Web app › Config).
+// Firebase web app settings (Firebase console › Project settings › Your apps › fleet-web).
 // These values are not secret: access is controlled by the security rules in firestore.rules.
 window.FIREBASE_CONFIG = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  storageBucket: "PASTE_PROJECT_ID.appspot.com",
-  messagingSenderId: "PASTE_SENDER_ID",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyAKiUbBMinxWNXFcYXVD1vxURPAzs-oWNw",
+  authDomain: "burnac-fleet.firebaseapp.com",
+  projectId: "burnac-fleet",
+  storageBucket: "burnac-fleet.firebasestorage.app",
+  messagingSenderId: "110113706857",
+  appId: "1:110113706857:web:97f6ba16c21ab4c91223f8"
 };
