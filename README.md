@@ -4,7 +4,7 @@ A web app for tracking the Burnac fleet: repairs, safety inspections, PMB, mecha
 
 - **Hosting:** GitHub Pages (free), straight from this repo.
 - **Data:** Google Firebase (free tier). Everything saves as soon as you make a change, and everyone sees updates live.
-- **Access:** people sign in with Google or an email and password. Only emails on the access list can see or change the data.
+- **Access:** one shared team password. Behind the scenes it signs in to a single Firebase team account. The password is checked by Firebase and is never stored in this repo.
 
 ## One-time setup (about 15 minutes)
 
@@ -20,14 +20,14 @@ A web app for tracking the Burnac fleet: repairs, safety inspections, PMB, mecha
 2. Firebase then shows a `firebaseConfig` block. Copy its six values into **`firebase-config.js`** in this repo, replacing the `PASTE_…` placeholders, and commit the change.
 
 ### 3. Lock it down to your team
-1. In **Firestore Database › Rules**, replace everything with the contents of **`firestore.rules`** from this repo and click **Publish**.
-2. In **Firestore Database › Data**, click **Start collection** and fill it in:
-   - Collection ID: `config`
-   - Document ID: `access`
-   - Field: `emails`. Type: **array**. Add each team member's email, **all lowercase**, as a string.
+1. In **Firestore Database › Rules**, paste in **`firestore.rules`** and click **Publish**.
+2. In **Authentication › Sign-in method**, make sure **Email/Password** is enabled.
+3. In **Authentication › Users**, click **Add user**:
+   - Email: `team@burnac-fleet.app` (must match `FLEET_TEAM_EMAIL` in `firebase-config.js`)
+   - Password: the team password (6 characters or more)
+4. In **Firestore Database › Data**, create the document `config/access` with an array field `emails` that contains `team@burnac-fleet.app`.
 
-   To give someone access later, add their email to this list. To take access away, remove it.
-3. Email/password users: add them under **Authentication › Users › Add user**. They can reset their password from the sign-in page.
+**To change the team password:** Authentication › Users › team@burnac-fleet.app › ⋮ › Reset password, or delete the user and add it again with the new password. Everyone then has to sign in again with the new password.
 
 ### 4. Turn on the website
 1. In this repo on GitHub, go to **Settings › Pages**. Set **Source** to *Deploy from a branch*, branch **main**, folder **/ (root)**, and save.
@@ -35,7 +35,7 @@ A web app for tracking the Burnac fleet: repairs, safety inspections, PMB, mecha
 3. Back in Firebase, go to **Authentication › Settings › Authorized domains** and add `<org>.github.io`.
 
 ### 5. Load the fleet data (once)
-Open the site and sign in with an email that's on the access list. The database starts empty, so the site shows a **Load starting data** button. Press it once to import the 85 units and cost tables from `data/seed.json`.
+Open the site and enter the team password. The database starts empty, so the site shows a **Load starting data** button. Press it once to import the 85 units and cost tables from `data/seed.json`.
 
 ## Day-to-day use
 - **Report a problem** (top right): log an issue on a unit.
