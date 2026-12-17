@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Burnac fleet management</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f3eeea);--mute:light-dark(#5f5a57,#a99f99);--line:light-dark(#e6e2df,#302723);--soft:light-dark(#f6f3f1,#1c1512);--acc:light-dark(#e8400f,#ff6a40);--accbg:light-dark(#ffe9e2,#3a1a10);--amb:light-dark(#a35f00,#f0a43a);--ambbg:light-dark(#fff1da,#33230c);--ok:light-dark(#17703f,#5fcf8d);--okbg:light-dark(#e3f5ea,#12301f);--blue:light-dark(#1f5fbf,#8ab2f2);--bluebg:light-dark(#e6eefc,#152238);--gray:light-dark(#6b6b6b,#9a918c);--graybg:light-dark(#eeeeee,#26201d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<style>
+header{background:#111;color:#fff;position:sticky;top:0;z-index:5}
+.top{max-width:1240px;margin:auto;padding:14px 16px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:30px;letter-spacing:.01em;flex:1}
+.top h1 span{color:#ff5a2c}
+#q{background:#2a2a2a;border:1px solid #444;border-radius:8px;padding:9px 12px;font-size:16px;width:min(260px,100%);color:#fff}
+#rep{background:#ff4a1c;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:600;min-height:44px}
+#add{background:none;color:#fff;border:1px solid #555;border-radius:8px;padding:10px 14px;font-weight:600;min-height:44px}
+#add:hover{border-color:#aaa}
+#out{background:none;border:0;color:#aaa;min-height:44px;font-size:14px;text-decoration:underline}
+.kbd{font-size:12px;color:#888;border:1px solid #444;border-radius:4px;padding:0 5px;margin-left:-6px}
+@media(max-width:600px){.kbd{display:none}}
+nav{max-width:1240px;margin:auto;padding:8px 12px 0;display:flex;gap:2px;overflow-x:auto}
+nav a{color:#bbb;text-decoration:none;padding:10px 12px 12px;white-space:nowrap;border-bottom:3px solid transparent;font-weight:500}
+nav a:hover{color:#fff}
+nav a.on{color:#fff;border-bottom-color:#ff4a1c}
+#note{max-width:1240px;margin:auto;padding:0 16px;font-size:14px;color:var(--mute)}
+#note:not(:empty){padding-top:10px}
+main{max-width:1240px;margin:auto;padding:20px 16px 60px}
+</style>
+<header>
+<div class="top"><h1>Burnac <span>fleet</span></h1><input id="q" type="search" placeholder="Search units, issues, VIN…" aria-label="Search"><span class="kbd" title="Press / to search">/</span><button id="add" type="button">Add unit</button><button id="rep" type="button">Report a problem</button><button id="out" type="button" title="Sign out" hidden>Sign out</button></div>
+<nav id="nav"></nav>
+</header>
+<div id="note" role="status"></div>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:4px solid var(--ink);margin-bottom:28px}
+.kpi{padding:14px 14px 16px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;color:inherit}
+.kpi:hover span{color:var(--ink);text-decoration:underline}
+.kpi span::after{content:" →";opacity:0}.kpi:hover span::after{opacity:1}
+.sm{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:4px 10px;min-height:34px;font-size:14px;font-weight:600;white-space:nowrap}
+.sm:hover{border-color:var(--ink)}
+.sm.go{border-color:var(--ok);color:var(--ok)}.sm.go:hover{background:var(--okbg)}
+.inl{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:4px 6px;font-size:14px;min-height:34px;max-width:170px}
+button.chip{border:2px solid transparent;cursor:pointer}button.chip.on{border-color:currentColor}
+.hint{background:var(--soft);border-left:4px solid var(--acc);padding:10px 14px;margin:0 0 18px;font-size:15px}
+.hint b{font-weight:600}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:#111;color:#fff;border-radius:10px;padding:10px 12px 10px 18px;display:flex;gap:14px;align-items:center;z-index:20;transition:transform .2s;box-shadow:0 8px 30px rgba(0,0,0,.3);max-width:calc(100% - 32px)}
+#toast.show{transform:translate(-50%,0)}
+#toast button{background:none;border:1px solid #666;color:#fff;border-radius:6px;padding:6px 12px;font-weight:600;min-height:36px}
+#rdlg{border:0;border-radius:12px;padding:0;width:min(480px,calc(100% - 24px));background:var(--bg);color:var(--ink)}
+#rdlg::backdrop{background:rgba(0,0,0,.45)}
+#rdlg form{padding:20px;display:grid;gap:12px}
+#rdlg h2{font-size:32px;margin:0}
+#rdlg label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:500}
+#rdlg input,#rdlg textarea,#rdlg select{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:9px 10px;font-size:16px;min-height:44px;width:100%;color:var(--ink)}
+#rdlg textarea{min-height:90px}
+#rdlg .sev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#rdlg .sev label{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);border-radius:8px;min-height:44px;color:var(--ink);cursor:pointer;font-size:15px;text-align:center;padding:4px}
+#rdlg .sev input{width:auto;min-height:0}
+#rdlg .sev label:has(input:checked){border:2px solid var(--acc);background:var(--accbg)}
+#rdlg .row{display:flex;gap:8px;justify-content:flex-end}
+#rdlg .err{color:var(--acc);font-size:14px;min-height:1em}
+#rdlg .who{font-size:14px;color:var(--mute);margin-top:-6px}
+.kpi b{display:block;font:800 clamp(40px,6vw,64px)/1 "Sofia Sans Condensed",sans-serif}
+.kpi span{font-size:14px;color:var(--mute)}
+.kpi.hot b{color:var(--acc)}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:clamp(28px,4vw,40px);margin-bottom:12px}
+h3{font-size:22px;margin:24px 0 10px}
+.sub{color:var(--mute);margin:-6px 0 16px;font-size:15px}
+.bars{display:grid;gap:14px}
+.bar .lbl{display:flex;justify-content:space-between;font-weight:600;margin-bottom:4px;gap:8px}
+.bar .lbl small{font-weight:400;color:var(--mute);font-size:14px}
+.track{display:flex;height:26px;background:var(--soft);border-radius:4px;overflow:hidden}
+.track i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin-top:12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.c-ok{background:var(--ink)}.c-min{background:var(--amb)}.c-oos{background:var(--acc)}.c-sto{background:var(--gray);opacity:.55}.c-shop{background:var(--blue)}
+.ag{display:flex;align-items:baseline;gap:8px;font-size:24px;margin:22px 0 6px}.ag small{font:600 15px "Instrument Sans",sans-serif;color:var(--mute)}
+.att{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.att li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.att li .u{font:800 22px/1 "Sofia Sans Condensed",sans-serif;width:52px;flex:none}
+.att li .t{flex:1;font-size:15px}
+.att li .t small{display:block;color:var(--mute)}
+.chip{display:inline-block;padding:2px 8px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.k-oos{background:var(--accbg);color:var(--acc)}.k-min{background:var(--ambbg);color:var(--amb)}.k-sto{background:var(--graybg);color:var(--gray)}.k-shop{background:var(--bluebg);color:var(--blue)}.k-ok{background:var(--okbg);color:var(--ok)}
+.ulink{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;min-height:32px}
+.ulink:hover{text-decoration-color:var(--acc)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.tools select,.seg button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;min-height:44px;font-size:15px}
+.seg{display:inline-flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.count{color:var(--mute);font-size:14px;margin-left:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-size:13px;text-align:left;color:var(--mute);font-weight:600;padding:8px 10px 8px 0;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:9px 10px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
+.due{font-weight:600;white-space:nowrap}.due.over{color:var(--acc)}.due.soon{color:var(--amb)}
+.wide{min-width:900px}
+.empty{color:var(--mute);padding:20px 0}
+.mini{color:var(--mute);font-size:13px}
+.sumrow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.cal{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(130px,1fr);gap:10px;overflow-x:auto;padding-bottom:8px}
+.col{border-top:4px solid var(--ink);background:var(--soft);padding:10px;min-height:120px}
+.col.over{border-color:var(--acc)}
+.col h4{margin:0 0 8px;font:800 20px/1 "Sofia Sans Condensed",sans-serif;display:flex;justify-content:space-between}
+.col h4 small{font:600 14px "Instrument Sans",sans-serif;color:var(--mute)}
+.col .ulink{display:block;width:100%;text-align:left;font-weight:600}
+.col .ulink small{font-weight:400;color:var(--mute)}
+.mechs{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.mech{border-top:4px solid var(--ink);padding-top:10px}
+.mech.busy{border-color:var(--acc)}
+.mech h3{margin:0 0 6px}
+.mech ul{list-style:none;margin:0;padding:0}
+.mech li{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.ck{width:22px;height:22px;accent-color:var(--acc)}
+.ct{margin-bottom:34px}
+.ct input{width:100%;border:1px solid transparent;background:transparent;padding:6px;border-radius:4px;font-size:15px;min-height:36px}
+.ct input:hover{border-color:var(--line)}.ct input:focus{border-color:var(--acc);background:var(--bg)}
+.ct td{padding:2px 6px 2px 0;vertical-align:middle}
+.ct .calc{padding:6px;font-weight:600;white-space:nowrap}
+.ct tfoot td{font-weight:700;border-top:2px solid var(--ink);padding:8px 6px}
+.x{border:0;background:none;color:var(--mute);width:36px;height:36px;border-radius:6px}.x:hover{color:var(--acc);background:var(--soft)}
+.addrow{border:1px dashed var(--line);background:none;border-radius:8px;padding:8px 14px;margin-top:8px;min-height:40px;color:var(--mute)}
+.ro .ct input{pointer-events:none}.ro .x,.ro .addrow{display:none}
+</style>
+<style>
+#auth{position:fixed;inset:0;background:var(--bg);z-index:30;display:grid;place-items:center;padding:20px}
+#auth[hidden]{display:none}
+#auth .box{width:min(420px,100%);border-top:6px solid #ff4a1c;padding-top:20px}
+#auth h1{font-size:44px;margin-bottom:6px}#auth h1 span{color:var(--acc)}
+#auth p{color:var(--mute);margin:0 0 18px}
+#auth input{display:block;width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:10px 12px;font-size:16px;min-height:46px;margin-bottom:10px}
+#auth .btn{width:100%;margin-bottom:10px}
+#auth .or{display:flex;gap:10px;align-items:center;color:var(--mute);font-size:14px;margin:6px 0 14px}#auth .or::before,#auth .or::after{content:"";flex:1;border-top:1px solid var(--line)}
+#aerr{color:var(--acc);font-size:14px;min-height:1.2em}
+footer{max-width:1240px;margin:auto;padding:0 16px 40px;color:var(--mute);font-size:14px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+footer button{background:none;border:0;color:inherit;text-decoration:underline;padding:0;min-height:36px}
+</style>
+<div id="auth"><div class="box"><h1>Burnac <span>fleet</span></h1><p>Sign in with your work account to see and update the fleet.</p>
+<button type="button" class="btn pri" id="gsign">Sign in with Google</button>
+<div class="or">or with email</div>
+<form id="eform"><input id="aemail" type="email" autocomplete="username" placeholder="Email" required><input id="apass" type="password" autocomplete="current-password" placeholder="Password" required>
+<button type="submit" class="btn">Sign in</button><button type="button" class="btn" id="areset">Forgot password?</button></form>
+<div id="aerr" role="alert"></div></div></div>
+<main id="main"><p class="empty">Loading fleet…</p></main>
+<footer><span id="whoami"></span><button type="button" id="backup">Download a backup (JSON)</button><button type="button" id="csv">Download units (CSV)</button></footer>
+
+<style>
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9;display:none}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--bg);z-index:10;transform:translateX(100%);transition:transform .2s;display:flex;flex-direction:column;box-shadow:-10px 0 40px rgba(0,0,0,.2)}
+body.open #drawer{transform:none}body.open #scrim{display:block}
+#dhead{display:flex;align-items:center;gap:10px;padding:16px;border-bottom:4px solid var(--ink)}
+#dhead h2{margin:0;flex:1;font-size:36px}
+#dbody{flex:1;overflow-y:auto;padding:4px 16px 20px}
+#dbody fieldset{border:0;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+#dbody legend{font:800 20px/1 "Sofia Sans Condensed",sans-serif;padding:0 0 8px;color:var(--acc)}
+#dbody label{display:grid;gap:3px;font-size:13px;color:var(--mute);font-weight:500}
+#dbody label.full{grid-column:1/-1}
+#dbody label.cb{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink)}
+#dbody input:not([type=checkbox]),#dbody select,#dbody textarea{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:8px 10px;font-size:16px;min-height:42px;width:100%;color:var(--ink)}
+#dbody textarea{min-height:70px;resize:vertical}
+.calcbox{grid-column:1/-1;background:var(--soft);border-radius:6px;padding:8px 12px;font-size:14px}
+#dfoot{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:10px 18px;min-height:44px;font-weight:600}
+.btn.pri{background:#ff4a1c;color:#fff;border-color:#ff4a1c}
+.btn.del{color:var(--acc);margin-right:auto}
+.btn.del.arm{background:var(--acc);color:#fff}
+#dmsg{font-size:14px;color:var(--mute);flex-basis:100%}
+#dmeta{font-size:13px;color:var(--mute);padding:8px 16px 0}
+</style>
+<div id="scrim"></div>
+<aside id="drawer" aria-label="Unit editor" aria-hidden="true">
+<div id="dhead"><h2 id="dtitle">Unit</h2><button class="x" id="dclose" type="button" aria-label="Close">✕</button></div>
+<div id="dmeta"></div>
+<form id="dbody" autocomplete="off"></form>
+<div id="dfoot"><button class="btn del" id="ddel" type="button">Delete unit</button><button class="btn" id="dcancel" type="button">Cancel</button><button class="btn pri" id="dsave" type="button">Save</button><div id="dmsg" role="status"></div></div>
+</aside>
+<div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button id="tundo" type="button">Undo</button></div>
+<dialog id="rdlg" aria-labelledby="rtitle"><form id="rform" method="dialog" autocomplete="off">
+<h2 id="rtitle">Report a problem</h2>
+<label>Unit #<input id="r_unit" list="dl_units" inputmode="numeric" placeholder="e.g. 805" required></label>
+<div class="who" id="r_who"></div>
+<label>What's wrong?<textarea id="r_issue" placeholder="e.g. coolant leak, driver side mirror broken" required></textarea></label>
+<div><div style="font-size:14px;color:var(--mute);font-weight:500;margin-bottom:4px">Can it still run?</div><div class="sev">
+<label><input type="radio" name="r_sev" id="r_sev1" value="Flagged - Minor" checked>Yes, minor</label>
+<label><input type="radio" name="r_sev" id="r_sev2" value="Flagged - Out of Service">No, out of service</label>
+<label><input type="radio" name="r_sev" id="r_sev3" value="Shop">In the shop</label></div></div>
+<label>Mechanic (optional)<input id="r_mech" list="dl_mech2"></label>
+<div class="err" id="r_err" role="alert"></div>
+<div class="row"><button type="button" class="btn" id="r_cancel">Cancel</button><button type="submit" class="btn pri" id="r_ok">Report problem</button></div>
+<datalist id="dl_units"></datalist><datalist id="dl_mech2"></datalist>
+</form></dialog>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FLAGS=['N/A','Flagged - Minor','Flagged - Out of Service','Out of Service - Storage','Shop'];
+const FLAGLBL={'N/A':'Active','Flagged - Minor':'Minor','Flagged - Out of Service':'Out of service','Out of Service - Storage':'Storage','Shop':'In shop'};
+const FLAGK={'N/A':'ok','Flagged - Minor':'min','Flagged - Out of Service':'oos','Out of Service - Storage':'sto','Shop':'shop'};
+const LISTS={
+ types:['Tractor','Straight Truck','Trailer','Trailer - Pup','Trailer - Storage','Trailer - Staging','Trailer - Frozen','Trailer - Dump','Van'],
+ makes:['Mack','Freightliner','Peterbilt','Hino','Utility','Great Dane','Mercedes'],
+ mechanics:['1313','JB','Shiraz','Express','Tire Terminal','Afzal','Kurt Stonechip','Crestlawn','Toronto Reefer','TDI','Reefer Sales'],
+ locations:['Kelfield','Zenway','OFT','JB','Express','Vision','Metro','Crestlawn','Arteest','TDI','Reefer Sales','1313']
+};
+const VIEWS=[['overview','Overview'],['repairs','Repairs'],['safety','Safety'],['pmb','PMB'],['calendar','Due by month'],['mechanics','Mechanics'],['units','Unit info'],['decals','Decal work'],['costs','Costs']];
+const FIELDS=[
+ ['Unit',[['id','Unit #','text'],['type','Asset type','list','types'],['make','Make','list','makes'],['year','Year','number'],['length','Length (ft)','number'],['plate','Licence #','text'],['vin','VIN','text',1],['notes','Notes','area',1]]],
+ ['Repair',[['flag','Repair flag','select',FLAGS],['location','Shop / yard','list','locations'],['issues','Issues','area',1],['mechanic','Mechanic','list','mechanics'],['status','Repair status','select',['','In Progress','Waiting for Parts','Completed']],['priority','Priority','select',['','High','Low']],['repairStart','Repair start','date'],['repairNotes','Repair notes','text',1]]],
+ ['Safety & PMB',[['safetyLast','Last safety','date'],['safetyInt','Safety interval','select',['','Annual','6 Months']],['pmbLast','Last PMB','date'],['pmbInt','PMB interval','select',['','Annual','6 Months']],['_calc','','calc']]],
+ ['Reefer',[['reefer','Reefer model','text'],['reeferSerial','Reefer serial','text'],['compSerial','Compressor serial','text'],['compType','Compressor type','text']]],
+ ['Tracking',[['emissions','On emissions list','check'],['decal.alum','Decal: aluminum polish','check'],['decal.paint','Decal: paint polish','check'],['decal.arteest','Decal: Arteest','check']]]
+];
+
+let db=null,user=null,me=null,canWrite=true;
+let units=[],tables=[],loaded=false,tLoaded=false;
+const st={mSort:'due',sFilter:'all',pFilter:'all',view:'overview',q:'',rFlag:'open',rCat:'',mFilter:'all',calMode:'safety',edit:null,isNew:false};
+const main=$('main');
+
+/* ---------- dates ---------- */
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const pd=s=>{if(!s||!/^\d{4}-\d{2}-\d{2}/.test(s))return null;const[y,m,d]=s.slice(0,10).split('-').map(Number);return new Date(y,m-1,d)};
+const iso=d=>d?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`:'';
+const fd=d=>d?d.toLocaleDateString('en-CA',{year:'numeric',month:'short',day:'numeric'}):'';
+const mo=int=>int==='Annual'?12:int==='6 Months'?6:0;
+function edate(s,m){const d=pd(s);if(!d||!m)return null;const y=d.getFullYear(),mm=d.getMonth()+m,last=new Date(y,mm+1,0).getDate();return new Date(y,mm,Math.min(d.getDate(),last))}
+const dd=d=>d?Math.round((d-today())/864e5):null;
+function dueTxt(n){if(n==null)return '<span class="mini">—</span>';if(n<0)return `<span class="due over">Overdue ${-n} d</span>`;return `<span class="due${n<=30?' soon':''}">${n} days</span>`}
+function cat(t){t=(t||'').toLowerCase();if(t.startsWith('trailer'))return 'Trailer';if(t.startsWith('tractor'))return 'Tractor';if(t.startsWith('straight'))return 'Straight Truck';if(t.startsWith('van'))return 'Van';return 'Other'}
+function calc(u){
+ const sE=edate(u.safetyLast,mo(u.safetyInt)),pE=edate(u.pmbLast,mo(u.pmbInt));
+ const rs=pd(u.repairStart);
+ return {...u,flag:u.flag||'N/A',cat:cat(u.type),sExp:sE,sDays:dd(sE),pExp:pE,pDays:dd(pE),down:rs?Math.round((today()-rs)/864e5):null};
+}
+const chip=f=>`<span class="chip k-${FLAGK[f]||'ok'}">${esc(FLAGLBL[f]||f)}</span>`;
+const ulink=(id,extra='')=>`<button type="button" class="ulink" data-u="${esc(id)}">${esc(id)}${extra}</button>`;
+function hint(id,html){try{if(localStorage.getItem('fleet_hint_'+id))return ''}catch(e){}return `<div class="hint">${html} <button type="button" class="sm" data-hide="${id}" style="margin-left:8px">Got it</button></div>`}
+const isOpen=u=>['Flagged - Minor','Flagged - Out of Service','Shop'].includes(u.flag)&&u.status!=='Completed';
+function match(u){if(!st.q)return true;const q=st.q.toLowerCase();return ['id','type','make','issues','mechanic','location','vin','plate','reefer','notes','repairNotes'].some(k=>String(u[k]??'').toLowerCase().includes(q))}
+function all(){return units.map(calc).sort((a,b)=>(a.order??1e9)-(b.order??1e9)||String(a.id).localeCompare(String(b.id),undefined,{numeric:true}))}
+
+/* ---------- views ---------- */
+function vOverview(U){
+ const n=f=>U.filter(f).length;
+ const k=[
+  [U.length,'Total units',0,'units'],
+  [n(u=>u.flag==='N/A'||u.flag==='Flagged - Minor'),'Active (incl. minor flags)',0,'repairs:'],
+  [n(u=>u.flag==='Flagged - Out of Service'),'Out of service',1,'repairs:Flagged - Out of Service'],
+  [n(isOpen),'Open repairs',0,'repairs:open'],
+  [n(u=>u.pDays!=null&&u.pDays<0),'PMB overdue',1,'pmb:over'],
+  [n(u=>u.sDays!=null&&u.sDays<0),'Safety overdue',1,'safety:over'],
+  [n(u=>u.sDays!=null&&u.sDays>=0&&u.sDays<=30),'Safety due in 30 days',0,'safety:soon'],
+  [n(u=>u.flag==='Out of Service - Storage'),'Used as storage',0,'repairs:Out of Service - Storage']
+ ];
+ const cats=['Tractor','Straight Truck','Trailer','Van'].map(c=>{const g=U.filter(u=>u.cat===c);const by=f=>g.filter(u=>u.flag===f).length;return{c,t:g.length,ok:by('N/A'),min:by('Flagged - Minor'),oos:by('Flagged - Out of Service'),sto:by('Out of Service - Storage'),shop:by('Shop')}}).filter(c=>c.t);
+ const mx=Math.max(...cats.map(c=>c.t),1);
+ const att=[];
+ U.forEach(u=>{
+  if(u.flag==='Flagged - Out of Service')att.push([0,u,chip(u.flag),u.issues||'No issue noted']);
+  if(u.sDays!=null&&u.sDays<0&&u.flag!=='Out of Service - Storage')att.push([1,u,'<span class="chip k-oos">Overdue</span>',`Safety expired ${fd(u.sExp)} · ${-u.sDays} days overdue`,'safety']);
+  if(u.pDays!=null&&u.pDays<0)att.push([2,u,'<span class="chip k-oos">Overdue</span>',`PMB was due ${fd(u.pExp)} · ${-u.pDays} days overdue`,'pmb']);
+  if(u.sDays!=null&&u.sDays>=0&&u.sDays<=30)att.push([3,u,'<span class="chip k-min">Due soon</span>',`Safety expires ${fd(u.sExp)} · in ${u.sDays} days`,'safety']);
+  if(u.pDays!=null&&u.pDays>=0&&u.pDays<=30)att.push([4,u,'<span class="chip k-min">Due soon</span>',`PMB due ${fd(u.pExp)} · in ${u.pDays} days`,'pmb']);
+ });
+ att.sort((a,b)=>a[0]-b[0]);
+ const sto=U.filter(u=>u.flag==='Out of Service - Storage'&&u.sDays!=null&&u.sDays<0).length;
+ return `${hint('ov','<b>Tip:</b> click any number to see those units, and click a unit number to open it. When a safety or PMB is done, press <b>Done today</b> to reset its date.')}<div class="kpis">${k.map(([v,l,h,g])=>`<button type="button" class="kpi${h&&v?' hot':''}" data-go="${esc(g)}"><b>${v}</b><span>${l}</span></button>`).join('')}</div>
+ <div class="hero"><section><h2>Needs attention · ${att.length}</h2><p class="sub">Grouped by out of service, safety and PMB, as of ${fd(today())}.${sto?` ${sto} storage trailer${sto>1?'s':''} with lapsed safety left off.`:''}</p>
+ ${att.length?[['Out of service',x=>!x[4],'repairs'],['Safety',x=>x[4]==='safety','safety'],['PMB',x=>x[4]==='pmb','pmb']].map(([g,fn,go])=>{const L=att.filter(fn);return L.length?`<h3 class="ag">${g} <small>${L.length}</small><button type="button" class="ulink" data-go="${go}:${go==='repairs'?'Flagged - Out of Service':'all'}" style="margin-left:auto;font-size:14px;font-family:inherit;font-weight:600">See all ${g==='Out of service'?'repairs':g==='Safety'?'safety':'PMB'} →</button></h3><ul class="att">${L.map(([,u,c,t,w])=>`<li><span class="u">${ulink(u.id)}</span>${c}<span class="t">${esc(t)}<small>${esc(u.type||'')}${u.mechanic?' · '+esc(u.mechanic):''}</small></span>${w&&canWrite?`<button type="button" class="sm go" data-done="${esc(u.id)}" data-what="${w}">Done today</button>`:''}</li>`).join('')}</ul>`:''}).join(''):'<p class="empty">Nothing needs attention.</p>'}</section>
+ <section><h2>Fleet by type</h2><p class="sub">Status of every unit, from its repair flag.</p><div class="bars">${cats.map(c=>`<div class="bar"><div class="lbl">${esc(c.c)}<small>${c.t} units · ${c.ok+c.min} active</small></div><div class="track" style="width:${c.t/mx*100}%">${[['ok',c.ok],['min',c.min],['oos',c.oos],['shop',c.shop],['sto',c.sto]].filter(x=>x[1]).map(([k,v])=>`<i class="c-${k}" style="width:${v/c.t*100}%" title="${v}"></i>`).join('')}</div></div>`).join('')}</div>
+ <div class="legend"><span><i class="c-ok"></i>Active</span><span><i class="c-min"></i>Minor flag</span><span><i class="c-oos"></i>Out of service</span><span><i class="c-shop"></i>In shop</span><span><i class="c-sto"></i>Storage</span></div>
+ <table class="stack" style="margin-top:18px"><thead><tr><th>Type</th><th class="n">Total</th><th class="n">Active</th><th class="n">Minor</th><th class="n">Out of service</th><th class="n">Storage</th><th class="n">Shop</th></tr></thead><tbody>${cats.map(c=>`<tr><td><b>${esc(c.c)}</b></td><td class="n">${c.t}</td><td class="n">${c.ok+c.min}</td><td class="n">${c.min}</td><td class="n">${c.oos}</td><td class="n">${c.sto}</td><td class="n">${c.shop}</td></tr>`).join('')}</tbody></table></section></div>`;
+}
+
+function vRepairs(U){
+ const c=f=>U.filter(u=>u.flag===f).length;
+ let R=U.filter(match);
+ if(st.rFlag==='open')R=R.filter(u=>u.flag!=='N/A'||u.issues||u.mechanic);
+ else if(st.rFlag)R=R.filter(u=>u.flag===st.rFlag);
+ if(st.rCat)R=R.filter(u=>u.cat===st.rCat);
+ exportRows=R.map(u=>({Unit:u.id,Type:u.type,Flag:FLAGLBL[u.flag],Location:u.location||'',Issues:u.issues||'',Mechanic:u.mechanic||'',Status:u.status||'',Priority:u.priority||'',Notes:u.repairNotes||'','Downtime days':u.down??''}));
+ return `<h2>Repair manager</h2>
+ ${hint('rp','<b>Tip:</b> change a repair status right in the table. Press <b>Fixed</b> when a repair is finished: the unit goes back to active. Use <b>Report a problem</b> at the top for anything new.')}<div class="sumrow">${[['open','ok','Needs work',U.filter(u=>u.flag!=='N/A'||u.issues||u.mechanic).length],['Flagged - Minor','min','Minor',c('Flagged - Minor')],['Flagged - Out of Service','oos','Out of service',c('Flagged - Out of Service')],['Shop','shop','In shop',c('Shop')],['Out of Service - Storage','sto','Storage',c('Out of Service - Storage')],['','ok','All units',U.length]].map(([v,k,l,n])=>`<button type="button" class="chip k-${k}${st.rFlag===v?' on':''}" data-rf="${esc(v)}">${l} ${n}</button>`).join('')}</div>
+ <div class="tools"><select id="rCat" aria-label="Type filter"><option value="">All types</option>${['Tractor','Straight Truck','Trailer','Van'].map(x=>`<option>${x}</option>`).join('')}</select><span class="count">${R.length} units · click a row to edit</span></div>
+ ${R.length?`<table class="stack" id="xt"><thead><tr><th>Unit</th><th>Type</th><th>Flag</th><th>Issues</th><th>Mechanic</th><th>Location</th><th>Status</th><th>Priority</th><th class="n">Down</th><th>Updated</th><th></th></tr></thead><tbody>${R.map(u=>`<tr class="click" data-u="${esc(u.id)}"><td><b>${esc(u.id)}</b></td><td>${esc(u.type)}</td><td>${chip(u.flag)}</td><td>${esc(u.issues)}${u.repairNotes?`<div class="mini">${esc(u.repairNotes)}</div>`:''}</td><td>${esc(u.mechanic)}</td><td>${esc(u.location)}</td><td>${canWrite&&u.flag!=='N/A'&&u.flag!=='Out of Service - Storage'?`<select class="inl" data-st="${esc(u.id)}" aria-label="Status for ${esc(u.id)}">${['','In Progress','Waiting for Parts','Completed'].map(o=>`<option value="${o}" ${(u.status||'')===o?'selected':''}>${o||'Not started'}</option>`).join('')}</select>`:esc(u.status)}</td><td>${u.priority==='High'?'<span class="chip k-oos">High</span>':esc(u.priority)}</td><td class="n">${u.down!=null?u.down+' d':''}</td><td class="mini">${upd(u)}</td><td>${canWrite&&['Flagged - Minor','Flagged - Out of Service','Shop'].includes(u.flag)?`<button type="button" class="sm go" data-fix="${esc(u.id)}">Fixed</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">No units match.</p>'}`;
+}
+function upd(u){if(!u.updatedAt)return '';const d=new Date(u.updatedAt);return esc(d.toLocaleDateString('en-CA',{month:'short',day:'numeric'}))+(u.updatedByName?` · ${esc(u.updatedByName)}`:'')}
+
+function vDue(U,kind){
+ const S=kind==='safety',dK=S?'sDays':'pDays',xK=S?'sExp':'pExp',lK=S?'safetyLast':'pmbLast',iK=S?'safetyInt':'pmbInt',name=S?'Safety':'PMB',fK=S?'sFilter':'pFilter';
+ const has=u=>u[lK]||u[iK];
+ let R=U.filter(match);
+ const f=st[fK];
+ if(f==='missing')R=R.filter(u=>!u[xK]);else R=R.filter(has);
+ if(f==='over')R=R.filter(u=>u[dK]!=null&&u[dK]<0);
+ if(f==='soon')R=R.filter(u=>u[dK]!=null&&u[dK]>=0&&u[dK]<=30);
+ if(st.mSort==='due')R=[...R].sort((a,b)=>(a[dK]??1e6)-(b[dK]??1e6));
+ const tracked=U.filter(has),over=tracked.filter(u=>u[dK]!=null&&u[dK]<0).length,soon=tracked.filter(u=>u[dK]!=null&&u[dK]>=0&&u[dK]<=30).length,miss=U.filter(u=>!u[xK]).length;
+ exportRows=R.map(u=>({Unit:u.id,Type:u.type,Make:u.make,Year:u.year,[`Last ${name}`]:u[lK]||'',Interval:u[iK]||'',[`${name} due`]:iso(u[xK]),'Days left':u[dK]??''}));
+ return `<h2>${S?'Safety inspections':'PMB (preventive maintenance)'}</h2><p class="sub">${tracked.length} units tracked. The due date is the last ${S?'safety':'PMB'} plus its interval${S?' (usually a year)':' (usually 6 months)'}.</p>
+ <div class="sumrow">${[['all','ok','All tracked',tracked.length],['over','oos','Overdue',over],['soon','min','Due in 30 days',soon],['missing','sto','No date',miss]].map(([k,c,l,n])=>`<button type="button" class="chip k-${c}${f===k?' on':''}" data-m="${k}" data-kind="${kind}">${l} ${n}</button>`).join('')}</div>
+ <div class="tools"><select id="mSort" aria-label="Sort"><option value="due" ${st.mSort==='due'?'selected':''}>Soonest due first</option><option value="unit" ${st.mSort!=='due'?'selected':''}>Sort by unit</option></select><span class="count">${R.length} units</span></div>
+ ${R.length?`<table class="stack" id="xt"><thead><tr><th>Unit</th><th>Type</th><th>Last ${S?'safety':'PMB'}</th><th>Interval</th><th>Due date</th><th>Days left</th><th></th></tr></thead><tbody>${R.map(u=>`<tr class="click" data-u="${esc(u.id)}"><td><b>${esc(u.id)}</b> <span class="mini">${esc(u.make||'')} ${esc(u.year||'')}</span></td><td>${esc(u.type)}</td><td>${fd(pd(u[lK]))||'<span class="mini">—</span>'}</td><td class="mini">${esc(u[iK])}</td><td>${fd(u[xK])||'<span class="mini">—</span>'}</td><td>${dueTxt(u[dK])}</td><td>${canWrite?`<button type="button" class="sm go" data-done="${esc(u.id)}" data-what="${kind}">Done today</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">No units here.</p>'}`;
+}
+const vSafety=U=>vDue(U,'safety'),vPmb=U=>vDue(U,'pmb');
+
+function vCal(U){
+ const key=st.calMode==='safety'?'sExp':'pExp';
+ const t=today(),cols=[];
+ for(let i=0;i<12;i++){const d=new Date(t.getFullYear(),t.getMonth()+i,1);cols.push({d,l:d.toLocaleDateString('en-CA',{month:'short',year:'numeric'}),u:[]})}
+ const over=[],later=[];
+ U.filter(match).forEach(u=>{const e=u[key];if(!e)return;if(e<t){over.push(u);return}const i=(e.getFullYear()-t.getFullYear())*12+e.getMonth()-t.getMonth();(cols[i]?cols[i].u:later).push(u)});
+ const sorter=(a,b)=>a[key]-b[key];
+ const li=u=>ulink(u.id,` <small>${esc(fd(u[key]).replace(/, \d{4}$/,''))} · ${esc(u.cat)}</small>`);
+ return `<h2>Due by month</h2><p class="sub">Every unit placed in the month its ${st.calMode==='safety'?'safety':'PMB'} expires.</p>
+ <div class="tools"><div class="seg" id="cSeg"><button type="button" data-c="safety" class="${st.calMode==='safety'?'on':''}">Safety</button><button type="button" data-c="pmb" class="${st.calMode==='pmb'?'on':''}">PMB</button></div></div>
+ <div class="cal"><div class="col over"><h4>Overdue <small>${over.length}</small></h4>${over.sort(sorter).map(li).join('')||'<span class="mini">None</span>'}</div>${cols.map(c=>`<div class="col"><h4>${esc(c.l)} <small>${c.u.length}</small></h4>${c.u.sort(sorter).map(li).join('')||'<span class="mini">—</span>'}</div>`).join('')}${later.length?`<div class="col"><h4>Later <small>${later.length}</small></h4>${later.sort(sorter).map(li).join('')}</div>`:''}</div>`;
+}
+
+function vMech(U){
+ const names=[...new Set([...LISTS.mechanics,...U.map(u=>u.mechanic).filter(Boolean)])];
+ const R=U.filter(match);
+ const un=R.filter(u=>!u.mechanic&&isOpen(u));
+ const card=(n,list)=>{const busy=list.some(isOpen);return `<div class="mech${busy?' busy':''}"><h3>${esc(n)}</h3>${list.length?`<ul>${list.map(u=>`<li>${ulink(u.id)} ${chip(u.flag)}${u.status?` <span class="mini">${esc(u.status)}</span>`:''}<div>${esc(u.issues||'No issue noted')}</div></li>`).join('')}</ul>`:'<p class="mini">No active work</p>'}</div>`};
+ return `<h2>Mechanic quick view</h2><p class="sub">Units assigned to each mechanic or shop. A vermilion top means open repairs.</p>
+ <div class="mechs">${un.length?card('Unassigned flagged units',un):''}${names.map(n=>card(n,R.filter(u=>u.mechanic===n))).join('')}</div>`;
+}
+
+function vUnits(U){
+ const R=U.filter(match);
+ exportRows=R.map(u=>({Unit:u.id,Type:u.type,Make:u.make,Year:u.year,Length:u.length??'',VIN:u.vin||'',Licence:u.plate||'',Reefer:u.reefer||'','Reefer serial':u.reeferSerial||'','Compressor serial':u.compSerial||'','Compressor type':u.compType||'',Emissions:u.emissions?'Yes':'',Notes:u.notes||''}));
+ return `<h2>Unit info</h2><p class="sub">${R.length} units. Emissions marks units on the emissions list.</p>
+ <div class="scroll"><table class="wide" id="xt"><thead><tr><th>Unit</th><th>Type</th><th>Make</th><th class="n">Year</th><th class="n">Length</th><th>VIN</th><th>Licence</th><th>Reefer</th><th>Reefer serial</th><th>Compressor</th><th>Emis.</th><th>Notes</th></tr></thead><tbody>${R.map(u=>`<tr class="click" data-u="${esc(u.id)}"><td><b>${esc(u.id)}</b></td><td>${esc(u.type)}</td><td>${esc(u.make)}</td><td class="n">${esc(u.year)}</td><td class="n">${u.length?esc(u.length)+"'":''}</td><td style="font-variant-numeric:tabular-nums">${esc(u.vin)}</td><td>${esc(u.plate)}</td><td>${esc(u.reefer)}</td><td>${esc(u.reeferSerial)}</td><td>${esc([u.compSerial,u.compType].filter(Boolean).join(' · '))}</td><td>${u.emissions?'✓':''}</td><td class="mini">${esc(u.notes)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function vDecals(U){
+ const R=U.filter(u=>u.decal&&match(u));
+ const done=R.filter(u=>u.decal.alum&&u.decal.paint).length;
+ const cb=(u,k)=>u.decal[k]==null&&k==='arteest'?'<span class="mini">n/a</span>':`<input type="checkbox" class="ck" data-dec="${esc(u.id)}" data-k="${k}" aria-label="${esc(u.id)} ${k}" ${u.decal[k]?'checked':''} ${canWrite?'':'disabled'}>`;
+ exportRows=R.map(u=>({Unit:u.id,'Aluminum polish':u.decal.alum?'Yes':'No','Paint polish':u.decal.paint?'Yes':'No',Arteest:u.decal.arteest==null?'n/a':u.decal.arteest?'Yes':'No',Status:u.decal.alum&&u.decal.paint?'Complete':''}));
+ return `<h2>Decal work</h2><p class="sub">${done} of ${R.length} units complete (both polishes done). Tick boxes save right away.</p>
+ <div class="tools"><div style="flex:1;max-width:420px"><div class="track"><i class="c-ok" style="width:${R.length?done/R.length*100:0}%"></i></div></div></div>
+ <table id="xt"><thead><tr><th>Unit</th><th>Aluminum polish</th><th>Paint polish</th><th>Arteest</th><th>Status</th></tr></thead><tbody>${R.map(u=>`<tr><td>${ulink(u.id)} <span class="mini">${esc(u.cat)}</span></td><td>${cb(u,'alum')}</td><td>${cb(u,'paint')}</td><td>${cb(u,'arteest')}</td><td>${u.decal.alum&&u.decal.paint?'<span class="chip k-ok">Complete</span>':''}</td></tr>`).join('')}</tbody></table>`;
+}
+
+const num=v=>{const n=parseFloat(String(v??'').replace(/[$,]/g,''));return isNaN(n)?null:n};
+const money=n=>n==null?'':(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-CA',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
+function cellVals(t,row){const v=t.cols.map((c,i)=>c.f?null:row[i]);t.cols.forEach((c,i)=>{if(c.f){const[a,op,b]=c.f,x=num(v[a]),y=num(v[b]);v[i]=x==null||y==null?null:op==='*'?x*y:op==='-'?x-y:x+y}});return v}
+function vCosts(){
+ if(!tLoaded)return '<p class="empty">Loading costs…</p>';
+ const T=[...tables].sort((a,b)=>(a.order??99)-(b.order??99));
+ if(!T.length)return '<h2>Costs</h2><p class="empty">No cost tables yet.</p>';
+ return `<h2>Costs & supplier pricing</h2><p class="sub">Click any cell to edit. Changes save when you leave the cell.</p><div class="${canWrite?'':'ro'}">${T.map(t=>{
+  const sums=t.sum||[];
+  return `<section class="ct"><h3>${esc(t.title)}</h3>${t.note?`<p class="sub">${esc(t.note)}</p>`:''}<div class="scroll"><table style="min-width:${Math.max(420,t.cols.length*120)}px"><thead><tr>${t.cols.map((c,i)=>`<th class="${i?'n':''}">${esc(c.n)}</th>`).join('')}<th></th></tr></thead><tbody>${(t.rows||[]).map((r,ri)=>{const v=cellVals(t,r);return `<tr>${t.cols.map((c,ci)=>c.f?`<td class="calc n">${money(v[ci])}</td>`:`<td><input data-t="${esc(t.id)}" data-r="${ri}" data-c="${ci}" value="${esc(r[ci])}" aria-label="${esc(c.n)}" style="${ci?'text-align:right':''}"></td>`).join('')}<td><button type="button" class="x" data-delrow="${esc(t.id)}" data-r="${ri}" aria-label="Delete row">✕</button></td></tr>`}).join('')}</tbody>${sums.length?`<tfoot><tr>${t.cols.map((c,ci)=>`<td class="${ci?'n':''}">${ci===0?'Total':sums.includes(ci)?money((t.rows||[]).reduce((s,r)=>s+(cellVals(t,r)[ci]||0),0)):''}</td>`).join('')}<td></td></tr></tfoot>`:''}</table></div><button type="button" class="addrow" data-addrow="${esc(t.id)}">+ Add row</button></section>`}).join('')}</div>`;
+}
+
+let exportRows=[];
+function render(){
+ pending=false;
+ $('nav').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" class="${st.view===k?'on':''}">${l}</a>`).join('');
+ if(!loaded){return}
+ exportRows=[];
+ const U=all();
+ const v={overview:vOverview,repairs:vRepairs,safety:vSafety,pmb:vPmb,calendar:vCal,mechanics:vMech,units:vUnits,decals:vDecals,costs:vCosts}[st.view]||vOverview;
+ main.innerHTML=U.length||st.view==='costs'?v(U):'<h2>No units yet</h2><p class="empty">Add a unit to get started.</p>';
+ const rc=$('rCat');if(rc)rc.value=st.rCat;
+ names();
+}
+let pending=false;
+function sched(){const a=document.activeElement;if(a&&main.contains(a)&&a.matches('input:not([type=checkbox]),textarea')){pending=true;return}render()}
+main.addEventListener('focusout',()=>setTimeout(()=>{if(pending)sched()},0));
+async function names(){return;if(!user)return;const els=[...document.querySelectorAll('[data-uid]')];if(!els.length)return;try{const ps=await user.profiles([...new Set(els.map(e=>e.dataset.uid))]);els.forEach(e=>e.textContent=ps?.[e.dataset.uid]?.name||'Someone')}catch(e){}}
+
+/* ---------- events ---------- */
+function route(){let h=location.hash.slice(1);if(h==='maintenance')h='safety';st.view=VIEWS.some(v=>v[0]===h)?h:'overview';render();scrollTo(0,0)}
+addEventListener('hashchange',route);
+$('q').addEventListener('input',e=>{st.q=e.target.value.trim();render()});
+main.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.id==='mSort'){st.mSort=t.value;render()}
+ else if(t.dataset.st){change(t.dataset.st,{status:t.value},`Unit ${t.dataset.st}: status set to ${t.value||'not started'}`)}
+ else if(t.id==='rFlag'){st.rFlag=t.value;render()}
+ else if(t.id==='rCat'){st.rCat=t.value;render()}
+ else if(t.dataset.dec){change(t.dataset.dec,{decal:{[t.dataset.k]:t.checked}},`Unit ${t.dataset.dec}: decal ${t.checked?'ticked':'unticked'}`)}
+ else if(t.dataset.t){const tb=tables.find(x=>x.id===t.dataset.t);if(!tb)return;const rows=(tb.rows||[]).map(r=>[...r]);const n=num(t.value);rows[+t.dataset.r][+t.dataset.c]=n!=null&&/^\s*-?\$?[\d,.]+\s*$/.test(t.value)?n:t.value;saveTable(tb.id,rows)}
+});
+main.addEventListener('click',e=>{
+ if(e.target.closest('select'))return;
+ const b=e.target.closest('[data-go],[data-rf],[data-fix],[data-done],[data-hide],[data-m],[data-c],[data-addrow],[data-delrow],[data-u]');if(!b)return;
+ if(b.dataset.go!=null){const[v,f]=b.dataset.go.split(':');if(v==='repairs'){st.rFlag=f??'open';st.rCat=''}if(v==='safety')st.sFilter=f||'all';if(v==='pmb')st.pFilter=f||'all';location.hash=v}
+ else if(b.dataset.rf!=null){st.rFlag=b.dataset.rf;render()}
+ else if(b.dataset.hide){try{localStorage.setItem('fleet_hint_'+b.dataset.hide,'1')}catch(e){}b.closest('.hint').remove()}
+ else if(b.dataset.fix){fixed(b.dataset.fix)}
+ else if(b.dataset.done){doneToday(b.dataset.done,b.dataset.what)}
+ else if(b.dataset.m){st[b.dataset.kind==='pmb'?'pFilter':'sFilter']=b.dataset.m;render()}
+ else if(b.dataset.c&&!b.dataset.t){st.calMode=b.dataset.c;render()}
+ else if(b.dataset.addrow){const tb=tables.find(x=>x.id===b.dataset.addrow);saveTable(tb.id,[...(tb.rows||[]).map(r=>[...r]),tb.cols.map(()=>'')])}
+ else if(b.dataset.delrow){const tb=tables.find(x=>x.id===b.dataset.delrow);const rows=(tb.rows||[]).filter((_,i)=>i!==+b.dataset.r);saveTable(tb.id,rows)}
+ else if(b.dataset.u&&!e.target.closest('input')){openUnit(b.dataset.u)}
+});
+
+/* ---------- writes ---------- */
+const chains={};
+function q1(path,fn){const p=(chains[path]||Promise.resolve()).then(fn,fn);chains[path]=p.catch(()=>{});return p}
+function note(t){$('note').textContent=t}
+function fail(e){if(e?.code==='permission-denied'){canWrite=false;note('Your account is not on the access list, so changes cannot be saved. Ask the owner to add you.');render();return}if(e?.code==='invalid_argument'&&!canWrite){note('You can view this fleet but not change it.')}else if(e?.code==='invalid_argument'){canWrite=false;note('Your changes could not be saved: you have view-only access.');render()}else note('Could not save: '+(e?.message||'try again'))}
+function stamp(){return {updatedAt:new Date().toISOString(),...(me?{updatedBy:me.email||'',updatedByName:me.displayName||me.email||''}:{})}}
+function flat(c){const o={};for(const[k,v]of Object.entries(c)){if(k==='decal'&&v&&typeof v==='object')for(const[d,x]of Object.entries(v))o['decal.'+d]=x;else o[k]=v}return o}
+function write(id,changes){if(!db)return Promise.reject({message:'not connected'});return q1('units/'+id,()=>db.doc('units/'+id).update({...flat(changes),...stamp()})).catch(e=>{fail(e);throw e})}
+let tt=null,undoFn=null;
+function toast(msg,undo){$('tmsg').textContent=msg;undoFn=undo;$('tundo').style.display=undo?'':'none';$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),7000)}
+$('tundo').onclick=async()=>{const f=undoFn;undoFn=null;$('toast').classList.remove('show');if(f){try{await f();toast('Undone')}catch(e){}}};
+function prevOf(u,changes){const p={};for(const k of Object.keys(changes)){if(k==='decal'){p.decal={};for(const d of Object.keys(changes.decal))p.decal[d]=u.decal?.[d]??false}else p[k]=u[k]??''}return p}
+async function change(id,changes,msg){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const prev=prevOf(u,changes);try{await write(u.id,changes);toast(msg,()=>write(u.id,prev))}catch(e){}}
+function fixed(id){const u=units.find(x=>String(x.id)===String(id));if(!u)return;change(id,{flag:'N/A',status:'',priority:'',repairStart:'',issues:'',lastFixed:`${iso(today())}: ${u.issues||'repair'}`},`Unit ${id} marked fixed and back to active`)}
+function doneToday(id,w){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const c=w==='safety'?{safetyLast:iso(today()),...(u.safetyInt?{}:{safetyInt:'Annual'})}:{pmbLast:iso(today()),...(u.pmbInt?{}:{pmbInt:'6 Months'})};change(id,c,`Unit ${id}: ${w==='safety'?'safety':'PMB'} marked done today`)}
+function saveTable(id,rows){if(!db)return;q1('tables/'+id,()=>db.doc('tables/'+id).update({rows:rows.map(r=>({c:r}))})).catch(fail)}
+
+/* ---------- drawer ---------- */
+const getP=(o,p)=>p.split('.').reduce((a,k)=>a?.[k],o);
+let orig=null;
+function fieldHTML([k,l,ty,opt],u){
+ const v=getP(u,k),id='f_'+k.replace('.','_');
+ if(ty==='calc'){const c=calc(u);return `<div class="calcbox" id="calcbox">Safety expires <b>${fd(c.sExp)||'—'}</b> (${dueTxt(c.sDays)}) · PMB due <b>${fd(c.pExp)||'—'}</b> (${dueTxt(c.pDays)})<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="sm go" data-today="safetyLast">Safety done today</button><button type="button" class="sm go" data-today="pmbLast">PMB done today</button></div></div>`}
+ if(ty==='check')return `<label class="cb full"><input type="checkbox" class="ck" id="${id}" data-k="${k}" ${v?'checked':''}>${l}</label>`;
+ const full=opt===1||ty==='area'?' full':'';
+ let inp;
+ if(ty==='area')inp=`<textarea id="${id}" data-k="${k}">${esc(v)}</textarea>`;
+ else if(ty==='select')inp=`<select id="${id}" data-k="${k}">${opt.map(o=>`<option value="${esc(o)}" ${String(v??'')===o||(!v&&k==='flag'&&o==='N/A')?'selected':''}>${esc(k==='flag'?FLAGLBL[o]+(o!=='N/A'?'':' (no flag)'):o||'—')}</option>`).join('')}</select>`;
+ else if(ty==='list')inp=`<input id="${id}" data-k="${k}" list="dl_${opt}" value="${esc(v)}">`;
+ else inp=`<input id="${id}" data-k="${k}" type="${ty==='number'?'text':ty}" ${ty==='number'?'inputmode="numeric"':''} value="${esc(v)}" ${k==='id'&&!st.isNew?'readonly':''}>`;
+ return `<label class="${full.trim()}">${l}${inp}</label>`;
+}
+function openUnit(id,draft){
+ const isNew=id==null;st.isNew=isNew;
+ const u=isNew?{flag:'N/A',safetyInt:'Annual',pmbInt:'6 Months'}:units.find(x=>String(x.id)===String(id));
+ if(!u)return;
+ orig=u;st.edit=isNew?'':String(u.id);
+ $('dtitle').textContent=isNew?'New unit':'Unit '+u.id;
+ $('dmeta').innerHTML=isNew?'':`${esc(u.type||'')} · ${esc(u.make||'')} ${esc(u.year||'')}${u.updatedAt?` · last updated ${esc(new Date(u.updatedAt).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}))}${u.updatedByName?' by '+esc(u.updatedByName):''}`:''}${u.lastFixed?`<br>Last fixed: ${esc(u.lastFixed)}`:''}`;
+ const inUse=k=>[...new Set([...LISTS[k],...units.map(x=>x[{types:'type',makes:'make',mechanics:'mechanic',locations:'location'}[k]]).filter(Boolean)])];
+ $('dbody').innerHTML=FIELDS.map(([g,fs])=>`<fieldset><legend>${g}</legend>${fs.map(f=>fieldHTML(f,u)).join('')}</fieldset>`).join('')+Object.keys(LISTS).map(k=>`<datalist id="dl_${k}">${inUse(k).map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`).join('');
+ if(draft)for(const[k,v]of Object.entries(draft)){const el=$('dbody').querySelector(`[data-k="${k}"]`);if(el){if(el.type==='checkbox')el.checked=v;else el.value=v}}
+ $('ddel').style.display=isNew||!canWrite?'none':'';$('ddel').classList.remove('arm');$('ddel').textContent='Delete unit';
+ $('dsave').style.display=canWrite?'':'none';
+ $('dmsg').textContent=canWrite?'':'View only.';
+ document.body.classList.add('open');$('drawer').setAttribute('aria-hidden','false');
+ names();
+ atOpen=JSON.stringify(readForm());
+ setTimeout(()=>$('dbody').querySelector(isNew?'#f_id':'#f_flag')?.focus(),50);
+}
+let atOpen='';
+function dirty(){return document.body.classList.contains('open')&&JSON.stringify(readForm())!==atOpen}
+function tryClose(){if(dirty()){$('dmsg').innerHTML='You have unsaved changes. <button type="button" class="sm" id="ddiscard">Discard them</button>';$('ddiscard').onclick=closeD;$('ddiscard').focus();return}closeD()}
+function closeD(){document.body.classList.remove('open');$('drawer').setAttribute('aria-hidden','true');st.edit=null;orig=null}
+function readForm(){const o={};$('dbody').querySelectorAll('[data-k]').forEach(el=>o[el.dataset.k]=el.type==='checkbox'?el.checked:el.value.trim());return o}
+$('dbody').addEventListener('click',e=>{const b=e.target.closest('[data-today]');if(!b)return;const el=$('f_'+b.dataset.today);el.value=iso(today());const ik=b.dataset.today==='safetyLast'?'f_safetyInt':'f_pmbInt';if(!$(ik).value)$(ik).value=b.dataset.today==='safetyLast'?'Annual':'6 Months';el.dispatchEvent(new Event('input',{bubbles:true}));$('dmsg').textContent='Date set to today. Press Save to keep it.'});
+$('dbody').addEventListener('input',e=>{if(/safety|pmb/.test(e.target.dataset.k||'')){const f=readForm();const box=$('calcbox');if(box){const tmp={safetyLast:f.safetyLast,safetyInt:f.safetyInt,pmbLast:f.pmbLast,pmbInt:f.pmbInt};box.outerHTML=fieldHTML(['_calc','','calc'],tmp)}}});
+$('dbody').addEventListener('submit',e=>e.preventDefault());
+$('dsave').addEventListener('click',async()=>{
+ const f=readForm();const msg=$('dmsg');
+ if(!db){msg.textContent='Not connected — cannot save yet.';return}
+ const ch={};let decal={};
+ for(const[k,v]of Object.entries(f)){
+  let val=v;if(['year','length'].includes(k))val=v===''?'':(isNaN(+v)?v:+v);
+  const old=getP(orig,k);
+  if(k.startsWith('decal.')){if(!!old!==val||(st.isNew&&val))decal[k.slice(6)]=val;continue}
+  if(k==='emissions'){if(!!old!==val)ch[k]=val;continue}
+  if(String(old??'')!==String(val))ch[k]=val;
+ }
+ if(Object.keys(decal).length)ch.decal=decal;
+ $('dsave').disabled=true;
+ try{
+  if(st.isNew){
+   const id=f.id.replace(/[^\w.\-~:@+]/g,'');
+   if(!id){msg.textContent='Enter a unit number.';return}
+   if(units.some(u=>String(u.id)===id)){msg.textContent='Unit '+id+' already exists.';return}
+   delete ch.id;const max=Math.max(0,...units.map(u=>u.order||0));
+   await q1('units/'+id,()=>db.doc('units/'+id).set({id,...ch,order:max+1,...stamp()}));
+   toast(`Unit ${id} added`);
+  }else{
+   delete ch.id;
+   if(!Object.keys(ch).length){closeD();return}
+   const prev=prevOf(orig,ch),uid=orig.id;
+   await write(uid,ch);
+   toast(`Unit ${uid} saved`,()=>write(uid,prev));
+  }
+  closeD();
+ }catch(e){if(!msg.textContent)msg.textContent='Could not save: '+(e?.message||'try again')}
+ finally{$('dsave').disabled=false}
+});
+$('ddel').addEventListener('click',async()=>{
+ const b=$('ddel');
+ if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Confirm delete '+orig.id;return}
+ const id=orig.id;try{await q1('units/'+id,()=>db.doc('units/'+id).delete());closeD()}catch(e){fail(e)}
+});
+$('dclose').onclick=$('dcancel').onclick=$('scrim').onclick=tryClose;
+addEventListener('keydown',e=>{
+ const open=document.body.classList.contains('open');
+ if(e.key==='Escape'&&open&&!$('rdlg').open){e.preventDefault();tryClose()}
+ else if(open&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();$('dsave').click()}
+ else if(e.key==='/'&&!open&&!e.target.closest('input,textarea,select,dialog')){e.preventDefault();$('q').focus()}
+});
+/* report a problem */
+const rd=$('rdlg');
+function openReport(id){
+ if(!canWrite){note('You have view-only access.');return}
+ $('rform').reset();$('r_err').textContent='';$('r_who').textContent='';
+ $('dl_units').innerHTML=all().map(u=>`<option value="${esc(u.id)}">${esc(u.type||'')} ${esc(u.make||'')}</option>`).join('');
+ $('dl_mech2').innerHTML=[...new Set([...LISTS.mechanics,...units.map(u=>u.mechanic).filter(Boolean)])].map(m=>`<option value="${esc(m)}">`).join('');
+ if(id){$('r_unit').value=id;showWho()}
+ rd.showModal();setTimeout(()=>(id?$('r_issue'):$('r_unit')).focus(),30);
+}
+function showWho(){const u=units.find(x=>String(x.id)===$('r_unit').value.trim());$('r_who').textContent=u?`${u.type||''} · ${u.make||''} ${u.year||''}${u.issues?' · already noted: '+u.issues:''}`:($('r_unit').value.trim()?'No unit with that number':'');if(u&&u.mechanic&&!$('r_mech').value)$('r_mech').value=u.mechanic;const r=u&&[...rd.querySelectorAll('[name=r_sev]')].find(x=>x.value===u.flag);if(r)r.checked=true}
+$('r_unit').addEventListener('input',showWho);
+$('r_cancel').onclick=()=>rd.close();
+$('rform').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const id=$('r_unit').value.trim(),issue=$('r_issue').value.trim(),sev=rd.querySelector('[name=r_sev]:checked').value,mech=$('r_mech').value.trim();
+ const u=units.find(x=>String(x.id)===id);
+ if(!u){$('r_err').textContent='Pick a unit number from the list.';$('r_unit').focus();return}
+ if(!issue){$('r_err').textContent='Describe the problem.';$('r_issue').focus();return}
+ const c={flag:sev,issues:u.issues&&u.flag!=='N/A'?u.issues+'; '+issue:issue};
+ if(mech)c.mechanic=mech;
+ if(!u.repairStart||u.flag==='N/A')c.repairStart=iso(today());
+ if(u.flag==='N/A'||u.status==='Completed')c.status='';
+ $('r_ok').disabled=true;
+ try{await change(u.id,c,`Problem reported on unit ${u.id}`);rd.close()}finally{$('r_ok').disabled=false}
+});
+$('rep').onclick=()=>openReport();
+$('add').onclick=()=>{if(!canWrite){note('You have view-only access.');return}openUnit(null)};
+
+/* ---------- boot ---------- */
+let unsubs=[];
+/* ---------- Firebase ---------- */
+const cfg=window.FIREBASE_CONFIG;
+function start(){route()}
+start();
+if(!cfg||!cfg.apiKey||/PASTE/.test(cfg.apiKey)||!window.firebase){
+ $('auth').innerHTML='<div class="box"><h1>Setup needed</h1><p>Add your Firebase settings to <b>firebase-config.js</b>. The README in this repo walks through it.</p></div>';
+}else{
+ firebase.initializeApp(cfg);
+ const auth=firebase.auth();
+ db=firebase.firestore();
+ try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
+ const aerr=t=>$('aerr').textContent=t;
+ const nice=e=>({'auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'No account with that email.','auth/too-many-requests':'Too many tries. Wait a minute and try again.','auth/popup-closed-by-user':'The sign-in window was closed.','auth/unauthorized-domain':'This web address is not allowed yet: add it under Firebase › Authentication › Settings › Authorized domains.'}[e.code]||e.message);
+ $('gsign').onclick=()=>{aerr('');auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>aerr(nice(e)))};
+ $('eform').addEventListener('submit',e=>{e.preventDefault();aerr('');auth.signInWithEmailAndPassword($('aemail').value.trim(),$('apass').value).catch(e=>aerr(nice(e)))});
+ $('areset').onclick=()=>{const m=$('aemail').value.trim();if(!m){aerr('Type your email first.');return}auth.sendPasswordResetEmail(m).then(()=>aerr('Reset email sent to '+m+'.')).catch(e=>aerr(nice(e)))};
+ $('out').onclick=()=>auth.signOut();
+ auth.onAuthStateChanged(u=>{
+  unsubs.forEach(f=>f());unsubs=[];
+  if(!u){me=null;$('auth').hidden=false;$('out').hidden=true;$('whoami').textContent='';units=[];tables=[];loaded=false;tLoaded=false;main.innerHTML='';return}
+  me=u;$('auth').hidden=true;$('out').hidden=false;$('whoami').textContent='Signed in as '+(u.email||u.displayName||'');
+  canWrite=true;$('add').style.display='';note('');
+  connect();
+ });
+}
+function connect(){
+ const timer=setTimeout(()=>{if(!loaded)note('Still connecting to the fleet data… check your internet connection.')},10000);
+ unsubs.push(db.collection('units').onSnapshot(s=>{
+  units=s.docs.map(d=>({...d.data(),id:String(d.data().id??d.id)}));
+  if(!s.metadata.fromCache){clearTimeout(timer);if(/Still connecting/.test($('note').textContent))note('')}
+  loaded=true;
+  if(!units.length){if(!s.metadata.fromCache)showImport();return}
+  sched();
+  if(st.edit&&!st.isNew&&document.body.classList.contains('open')&&!units.some(u=>String(u.id)===st.edit))closeD();
+ },e=>{clearTimeout(timer);loaded=true;if(e.code==='permission-denied'){canWrite=false;main.innerHTML='<h2>No access yet</h2><p class="empty">You are signed in as '+esc(me?.email||'')+', but this account is not on the fleet access list. Ask the owner to add your email, then reload this page.</p>';note('')}else{note('Fleet data could not be loaded: '+e.message);render()}}));
+ unsubs.push(db.collection('tables').onSnapshot(s=>{tables=s.docs.map(d=>{const x=d.data();return {...x,id:d.id,rows:(x.rows||[]).map(r=>Array.isArray(r)?r:(r.c||[]))}});tLoaded=true;if(st.view==='costs')sched()},e=>{tLoaded=true}));
+}
+function showImport(){
+ main.innerHTML='<h2>Welcome</h2><p class="sub">The fleet database is empty. Load the starting data (85 units and the cost tables, copied from the fleet app) to begin.</p><button type="button" class="btn pri" id="imp">Load starting data</button> <span class="mini" id="impmsg"></span>';
+ $('imp').onclick=async()=>{
+  $('imp').disabled=true;$('impmsg').textContent='Loading…';
+  try{
+   const d=await (await fetch('data/seed.json',{cache:'no-store'})).json();
+   const b=db.batch();
+   d.units.forEach(u=>b.set(db.doc('units/'+u.id),u));
+   d.tables.forEach(t=>b.set(db.doc('tables/'+t.id),t));
+   await b.commit();
+  }catch(e){if(!$('imp'))return;$('imp').disabled=false;$('impmsg').textContent='Could not load: '+(e.code==='permission-denied'?'your account is not on the access list.':e.message)}
+ };
+}
+/* ---------- backups ---------- */
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+$('backup').onclick=()=>dl(`fleet-backup-${iso(today())}.json`,JSON.stringify({units,tables:tables.map(t=>({...t,rows:(t.rows||[]).map(r=>({c:r}))}))},null,1),'application/json');
+$('csv').onclick=()=>{const cols=['id','type','make','year','length','vin','plate','flag','location','issues','mechanic','status','priority','repairStart','repairNotes','lastFixed','safetyLast','safetyInt','pmbLast','pmbInt','reefer','reeferSerial','compSerial','compType','emissions','notes','updatedAt','updatedByName'];const q=v=>{v=v==null?'':typeof v==='object'?JSON.stringify(v):String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};dl(`fleet-units-${iso(today())}.csv`,[cols.join(','),...all().map(u=>cols.map(c=>q(u[c])).join(','))].join('\n'),'text/csv')};
+
+}
+</script>
+</body></html>
