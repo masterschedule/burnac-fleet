@@ -1,0 +1,23 @@
+rules_version = '2';
+// Only people whose email is listed in the document config/access (field "emails", all lowercase)
+// can read or change the fleet data. Nobody can change the access list from the website.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function allowed() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() in
+           get(/databases/$(database)/documents/config/access).data.emails;
+    }
+    match /config/{doc} {
+      allow read: if allowed();
+      allow write: if false;
+    }
+    match /units/{unitId} {
+      allow read, write: if allowed();
+    }
+    match /tables/{tableId} {
+      allow read, write: if allowed();
+    }
+  }
+}
