@@ -42,7 +42,9 @@ Open the site and enter the team password. The database starts empty, so the sit
 - **Fixed** on the Repairs tab: puts a unit back to active.
 - **Done today** on the Safety or PMB tab: resets that unit's date to today.
 - Click any unit number to edit all its details. Every change can be undone from the bar at the bottom of the screen.
-- **Download a backup** (bottom of the page) saves a full JSON copy of the data. **Download units (CSV)** opens in Excel.
+- **Backup** (top bar, or the bottom of the page on phones): download a full backup (.json) or a spreadsheet for Excel (.csv), or restore from a backup file. A restore downloads a safety copy of the current data first.
+- **Undo** (top bar, or Ctrl+Z): steps back through your last 30 changes on this device, deleted units included.
+- **☾ / ☀** switches between dark and light mode.
 
 ## Files
 | File | What it is |

@@ -2,7 +2,8 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Burnac fleet management</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#2b2c30">
+<script>try{const t=localStorage.getItem("fleet_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fleet">
@@ -10,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f3eeea);--mute:light-dark(#5f5a57,#a99f99);--line:light-dark(#e6e2df,#302723);--soft:light-dark(#f6f3f1,#1c1512);--acc:light-dark(#e8400f,#ff6a40);--accbg:light-dark(#ffe9e2,#3a1a10);--amb:light-dark(#a35f00,#f0a43a);--ambbg:light-dark(#fff1da,#33230c);--ok:light-dark(#17703f,#5fcf8d);--okbg:light-dark(#e3f5ea,#12301f);--blue:light-dark(#1f5fbf,#8ab2f2);--bluebg:light-dark(#e6eefc,#152238);--gray:light-dark(#6b6b6b,#9a918c);--graybg:light-dark(#eeeeee,#26201d)}
+:root{color-scheme:light dark;--hdr:#2b2c30;--hdr2:#3a3b40;--bg:light-dark(#fff,#232428);--ink:light-dark(#111,#eeeef0);--mute:light-dark(#5f5a57,#a6a7ad);--line:light-dark(#e6e2df,#3a3b41);--soft:light-dark(#f6f3f1,#2c2d32);--acc:light-dark(#e8400f,#ff6a40);--accbg:light-dark(#ffe9e2,#44261d);--amb:light-dark(#a35f00,#f0a43a);--ambbg:light-dark(#fff1da,#40321c);--ok:light-dark(#17703f,#5fcf8d);--okbg:light-dark(#e3f5ea,#1f3a2b);--blue:light-dark(#1f5fbf,#8ab2f2);--bluebg:light-dark(#e6eefc,#22304a);--gray:light-dark(#6b6b6b,#9a918c);--graybg:light-dark(#eeeeee,#34353a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
@@ -24,14 +25,17 @@ button{cursor:pointer}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 
 <style>
-header{background:#111;color:#fff;position:sticky;top:0;z-index:5}
+header{background:var(--hdr);color:#fff;position:sticky;top:0;z-index:5}
 .top{max-width:1240px;margin:auto;padding:14px 16px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .top h1{font-size:30px;letter-spacing:.01em;flex:1}
 .top h1 span{color:#ff5a2c}
-#q{background:#2a2a2a;border:1px solid #444;border-radius:8px;padding:9px 12px;font-size:16px;width:min(260px,100%);color:#fff}
+#q{background:var(--hdr2);border:1px solid #55565c;border-radius:8px;padding:9px 12px;font-size:16px;width:min(260px,100%);color:#fff}
 #rep{background:#ff4a1c;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:600;min-height:44px}
 #add{background:none;color:#fff;border:1px solid #555;border-radius:8px;padding:10px 14px;font-weight:600;min-height:44px}
 #add:hover{border-color:#aaa}
+.hb{background:none;color:#fff;border:1px solid #55565c;border-radius:8px;padding:8px 12px;font-weight:600;min-height:44px;min-width:44px}
+.hb:hover:not(:disabled){border-color:#bbb}.hb:disabled{opacity:.4;cursor:default}
+#theme{font-size:18px;padding:6px 10px}
 #out{background:none;border:0;color:#aaa;min-height:44px;font-size:14px;text-decoration:underline}
 .kbd{font-size:12px;color:#888;border:1px solid #444;border-radius:4px;padding:0 5px;margin-left:-6px}
 @media(max-width:600px){.kbd{display:none}}
@@ -42,12 +46,16 @@ nav a.on{color:#fff;border-bottom-color:#ff4a1c}
 .mob{display:none}
 @media(max-width:700px){
  header{position:static}
- .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:12px 12px 12px}
+ .top{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
+ .top h1{flex:1 1 100%}
+ #bk{display:none}
+ .hb{padding:6px 10px}
  .top h1{font-size:26px}
- #q{grid-column:1/-1;grid-row:2;width:100%}
+ #q{order:5;flex:1 1 100%;width:100%}
+ #rep{margin-left:auto}
  #add,#out,.kbd{display:none}
  #rep{padding:8px 12px}
- nav{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#111;padding:0 4px calc(env(safe-area-inset-bottom) + 2px);border-top:1px solid #333;scrollbar-width:none}
+ nav{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--hdr);padding:0 4px calc(env(safe-area-inset-bottom) + 2px);border-top:1px solid var(--hdr2);scrollbar-width:none}
  nav::-webkit-scrollbar{display:none}
  nav a{padding:14px 12px;border-bottom:0;border-top:3px solid transparent;font-size:15px}
  nav a.on{border-top-color:#ff4a1c}
@@ -62,7 +70,7 @@ nav a.on{color:#fff;border-bottom-color:#ff4a1c}
 main{max-width:1240px;margin:auto;padding:20px 16px 60px}
 </style>
 <header>
-<div class="top"><h1>Burnac <span>fleet</span></h1><input id="q" type="search" placeholder="Search units, issues, VIN…" aria-label="Search"><span class="kbd" title="Press / to search">/</span><button id="add" type="button">Add unit</button><button id="rep" type="button">Report a problem</button><button id="out" type="button" title="Sign out" hidden>Sign out</button></div>
+<div class="top"><h1>Burnac <span>fleet</span></h1><input id="q" type="search" placeholder="Search units, issues, VIN…" aria-label="Search"><span class="kbd" title="Press / to search">/</span><button id="add" type="button">Add unit</button><button id="undo" type="button" class="hb" disabled title="Nothing to undo">↶ Undo</button><button id="bk" type="button" class="hb">Backup</button><button id="theme" type="button" class="hb" aria-label="Switch light or dark mode">☾</button><button id="rep" type="button">Report a problem</button><button id="out" type="button" title="Sign out" hidden>Sign out</button></div>
 <nav id="nav"></nav>
 </header>
 <div id="note" role="status"></div>
@@ -79,7 +87,7 @@ main{max-width:1240px;margin:auto;padding:20px 16px 60px}
 button.chip{border:2px solid transparent;cursor:pointer}button.chip.on{border-color:currentColor}
 .hint{background:var(--soft);border-left:4px solid var(--acc);padding:10px 14px;margin:0 0 18px;font-size:15px}
 .hint b{font-weight:600}
-#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:#111;color:#fff;border-radius:10px;padding:10px 12px 10px 18px;display:flex;gap:14px;align-items:center;z-index:20;transition:transform .2s;box-shadow:0 8px 30px rgba(0,0,0,.3);max-width:calc(100% - 32px)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:#2b2c30;color:#fff;border-radius:10px;padding:10px 12px 10px 18px;display:flex;gap:14px;align-items:center;z-index:20;transition:transform .2s;box-shadow:0 8px 30px rgba(0,0,0,.3);max-width:calc(100% - 32px)}
 #toast.show{transform:translate(-50%,0)}
 #toast button{background:none;border:1px solid #666;color:#fff;border-radius:6px;padding:6px 12px;font-weight:600;min-height:36px}
 #rdlg{border:0;border-radius:12px;padding:0;width:min(480px,calc(100% - 24px));background:var(--bg);color:var(--ink)}
@@ -96,6 +104,14 @@ button.chip{border:2px solid transparent;cursor:pointer}button.chip.on{border-co
 #rdlg .row{display:flex;gap:8px;justify-content:flex-end}
 #rdlg .err{color:var(--acc);font-size:14px;min-height:1em}
 #rdlg .who{font-size:14px;color:var(--mute);margin-top:-6px}
+#bdlg{border:0;border-radius:12px;padding:0;width:min(480px,calc(100% - 24px));background:var(--bg);color:var(--ink)}
+#bdlg::backdrop{background:rgba(0,0,0,.45)}
+#bdlg form{padding:20px;display:grid;gap:10px}#bdlg h2{font-size:32px;margin:0}
+#bdlg label{display:grid;gap:6px;font-size:14px;color:var(--mute);font-weight:500}
+#bdlg input[type=file]{font-size:15px;color:var(--ink)}
+#bdlg .who{font-size:14px;color:var(--mute)}#bdlg .err{color:var(--acc);font-size:14px}
+#bdlg .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.newval{margin-top:6px}
 .kpi b{display:block;font:800 clamp(40px,6vw,64px)/1 "Sofia Sans Condensed",sans-serif}
 .kpi span{font-size:14px;color:var(--mute)}
 .kpi.hot b{color:var(--acc)}
@@ -185,7 +201,7 @@ footer button{background:none;border:0;color:inherit;text-decoration:underline;p
 <button type="submit" class="btn pri">Open fleet</button></form>
 <div id="aerr" role="alert"></div></div></div>
 <main id="main"><p class="empty">Loading fleet…</p></main>
-<footer><span id="whoami"></span><button type="button" class="mob" id="add2">Add a unit</button><button type="button" class="mob" id="out2">Sign out</button><button type="button" id="backup">Download a backup (JSON)</button><button type="button" id="csv">Download units (CSV)</button></footer>
+<footer><span id="whoami"></span><button type="button" class="mob" id="add2">Add a unit</button><button type="button" class="mob" id="out2">Sign out</button><button type="button" id="bk2">Backup &amp; restore</button></footer>
 
 <style>
 #scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9;display:none}
@@ -228,16 +244,27 @@ body.open #drawer{transform:none}body.open #scrim{display:block}
 <label><input type="radio" name="r_sev" id="r_sev1" value="Flagged - Minor" checked>Yes, minor</label>
 <label><input type="radio" name="r_sev" id="r_sev2" value="Flagged - Out of Service">No, out of service</label>
 <label><input type="radio" name="r_sev" id="r_sev3" value="Shop">In the shop</label></div></div>
-<label>Mechanic (optional)<input id="r_mech" list="dl_mech2"></label>
+<label>Mechanic (optional)<select id="r_mech"></select><input id="r_mech_new" class="newval" placeholder="Type the new mechanic" hidden></label>
 <div class="err" id="r_err" role="alert"></div>
 <div class="row"><button type="button" class="btn" id="r_cancel">Cancel</button><button type="submit" class="btn pri" id="r_ok">Report problem</button></div>
 <datalist id="dl_units"></datalist><datalist id="dl_mech2"></datalist>
+</form></dialog>
+<dialog id="bdlg" aria-labelledby="btitle"><form method="dialog" id="bform">
+<h2 id="btitle">Backup &amp; restore</h2>
+<p class="who" id="blast"></p>
+<button type="button" class="btn pri" id="b_json">Download full backup (.json)</button>
+<button type="button" class="btn" id="b_csv">Download units for Excel (.csv)</button>
+<hr style="border:0;border-top:1px solid var(--line);margin:6px 0">
+<label>Restore from a backup file<input type="file" id="b_file" accept=".json,application/json"></label>
+<div id="b_sum" class="who"></div>
+<div class="err" id="b_err" role="alert"></div>
+<div class="row"><button type="button" class="btn" id="b_close">Close</button><button type="button" class="btn pri" id="b_restore" hidden>Restore this backup</button></div>
 </form></dialog>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=5"></script>
+<script src="firebase-config.js?v=6"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -457,18 +484,25 @@ function fail(e){if(e?.code==='permission-denied'){canWrite=false;note('Your acc
 function stamp(){let n='';try{n=localStorage.getItem('fleet_name')||''}catch(e){}return {updatedAt:new Date().toISOString(),updatedByName:n||'Team'}}
 function flat(c){const o={};for(const[k,v]of Object.entries(c)){if(k==='decal'&&v&&typeof v==='object')for(const[d,x]of Object.entries(v))o['decal.'+d]=x;else o[k]=v}return o}
 function write(id,changes){if(!db)return Promise.reject({message:'not connected'});return q1('units/'+id,()=>db.doc('units/'+id).update({...flat(changes),...stamp()})).catch(e=>{fail(e);throw e})}
-let tt=null,undoFn=null;
+let tt=null,undoFn=null;const undos=[];
+function pushUndo(label,fn){undos.push({label,fn});if(undos.length>30)undos.shift();updUndo()}
+function updUndo(){const b=$('undo');b.disabled=!undos.length;b.title=undos.length?'Undo: '+undos[undos.length-1].label:'Nothing to undo'}
+async function undoLast(){const u=undos.pop();updUndo();if(!u)return;try{await u.fn();toast('Undone: '+u.label)}catch(e){toast('Could not undo: '+(e?.message||'try again'))}}
 function toast(msg,undo){$('tmsg').textContent=msg;undoFn=undo;$('tundo').style.display=undo?'':'none';$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),7000)}
-$('tundo').onclick=async()=>{const f=undoFn;undoFn=null;$('toast').classList.remove('show');if(f){try{await f();toast('Undone')}catch(e){}}};
+$('tundo').onclick=()=>{$('toast').classList.remove('show');undoLast()};
+$('undo').onclick=undoLast;
 function prevOf(u,changes){const p={};for(const k of Object.keys(changes)){if(k==='decal'){p.decal={};for(const d of Object.keys(changes.decal))p.decal[d]=u.decal?.[d]??false}else p[k]=u[k]??''}return p}
-async function change(id,changes,msg){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const prev=prevOf(u,changes);try{await write(u.id,changes);toast(msg,()=>write(u.id,prev))}catch(e){}}
+async function change(id,changes,msg){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const prev=prevOf(u,changes);try{await write(u.id,changes);pushUndo(msg,()=>write(u.id,prev));toast(msg,1)}catch(e){}}
 function fixed(id){const u=units.find(x=>String(x.id)===String(id));if(!u)return;change(id,{flag:'N/A',status:'',priority:'',repairStart:'',issues:'',lastFixed:`${iso(today())}: ${u.issues||'repair'}`},`Unit ${id} marked fixed and back to active`)}
 function doneToday(id,w){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const c=w==='safety'?{safetyLast:iso(today()),...(u.safetyInt?{}:{safetyInt:'Annual'})}:{pmbLast:iso(today()),...(u.pmbInt?{}:{pmbInt:'6 Months'})};change(id,c,`Unit ${id}: ${w==='safety'?'safety':'PMB'} marked done today`)}
-function saveTable(id,rows){if(!db)return;q1('tables/'+id,()=>db.doc('tables/'+id).update({rows:rows.map(r=>({c:r}))})).catch(fail)}
+function saveTable(id,rows,label){if(!db)return;const old=(tables.find(t=>t.id===id)?.rows||[]).map(r=>({c:[...r]}));q1('tables/'+id,()=>db.doc('tables/'+id).update({rows:rows.map(r=>({c:r}))})).then(()=>{const t=tables.find(t=>t.id===id);pushUndo(`${label||'Cost change'} in ${t?.title||id}`,()=>db.doc('tables/'+id).update({rows:old}))}).catch(fail)}
 
 /* ---------- drawer ---------- */
 const getP=(o,p)=>p.split('.').reduce((a,k)=>a?.[k],o);
 let orig=null;
+const LKEY={types:'type',makes:'make',mechanics:'mechanic',locations:'location'};
+function listOpts(k,cur){return [...new Set([...LISTS[k],...units.map(x=>x[LKEY[k]]).filter(Boolean),...(cur?[String(cur)]:[])])].sort((a,b)=>LISTS[k].includes(a)===LISTS[k].includes(b)?0:LISTS[k].includes(a)?-1:1)}
+function optsHTML(list,cur){return `<option value="">—</option>`+list.map(o=>`<option value="${esc(o)}" ${String(cur??'')===o?'selected':''}>${esc(o)}</option>`).join('')+`<option value="__new">+ Add new…</option>`}
 function fieldHTML([k,l,ty,opt],u){
  const v=getP(u,k),id='f_'+k.replace('.','_');
  if(ty==='calc'){const c=calc(u);return `<div class="calcbox" id="calcbox">Safety expires <b>${fd(c.sExp)||'—'}</b> (${dueTxt(c.sDays)}) · PMB due <b>${fd(c.pExp)||'—'}</b> (${dueTxt(c.pDays)})<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="sm go" data-today="safetyLast">Safety done today</button><button type="button" class="sm go" data-today="pmbLast">PMB done today</button></div></div>`}
@@ -477,7 +511,7 @@ function fieldHTML([k,l,ty,opt],u){
  let inp;
  if(ty==='area')inp=`<textarea id="${id}" data-k="${k}">${esc(v)}</textarea>`;
  else if(ty==='select')inp=`<select id="${id}" data-k="${k}">${opt.map(o=>`<option value="${esc(o)}" ${String(v??'')===o||(!v&&k==='flag'&&o==='N/A')?'selected':''}>${esc(k==='flag'?FLAGLBL[o]+(o!=='N/A'?'':' (no flag)'):o||'—')}</option>`).join('')}</select>`;
- else if(ty==='list')inp=`<input id="${id}" data-k="${k}" list="dl_${opt}" value="${esc(v)}">`;
+ else if(ty==='list')inp=`<select id="${id}" data-k="${k}" data-list="1">${optsHTML(listOpts(opt,v),v)}</select><input id="${id}_new" class="newval" placeholder="Type the new ${esc(l.toLowerCase())}" hidden>`;
  else inp=`<input id="${id}" data-k="${k}" type="${ty==='number'?'text':ty}" ${ty==='number'?'inputmode="numeric"':''} value="${esc(v)}" ${k==='id'&&!st.isNew?'readonly':''}>`;
  return `<label class="${full.trim()}">${l}${inp}</label>`;
 }
@@ -503,10 +537,11 @@ let atOpen='';
 function dirty(){return document.body.classList.contains('open')&&JSON.stringify(readForm())!==atOpen}
 function tryClose(){if(dirty()){$('dmsg').innerHTML='You have unsaved changes. <button type="button" class="sm" id="ddiscard">Discard them</button>';$('ddiscard').onclick=closeD;$('ddiscard').focus();return}closeD()}
 function closeD(){document.body.classList.remove('open');$('drawer').setAttribute('aria-hidden','true');st.edit=null;orig=null}
-function readForm(){const o={};$('dbody').querySelectorAll('[data-k]').forEach(el=>o[el.dataset.k]=el.type==='checkbox'?el.checked:el.value.trim());return o}
+function readForm(){const o={};$('dbody').querySelectorAll('[data-k]').forEach(el=>o[el.dataset.k]=el.type==='checkbox'?el.checked:el.dataset.list&&el.value==='__new'?($(el.id+'_new')?.value||'').trim():el.value.trim());return o}
 $('dbody').addEventListener('click',e=>{const b=e.target.closest('[data-today]');if(!b)return;const el=$('f_'+b.dataset.today);el.value=iso(today());const ik=b.dataset.today==='safetyLast'?'f_safetyInt':'f_pmbInt';if(!$(ik).value)$(ik).value=b.dataset.today==='safetyLast'?'Annual':'6 Months';el.dispatchEvent(new Event('input',{bubbles:true}));$('dmsg').textContent='Date set to today. Press Save to keep it.'});
 $('dbody').addEventListener('input',e=>{if(/safety|pmb/.test(e.target.dataset.k||'')){const f=readForm();const box=$('calcbox');if(box){const tmp={safetyLast:f.safetyLast,safetyInt:f.safetyInt,pmbLast:f.pmbLast,pmbInt:f.pmbInt};box.outerHTML=fieldHTML(['_calc','','calc'],tmp)}}});
 $('dbody').addEventListener('submit',e=>e.preventDefault());
+$('dbody').addEventListener('change',e=>{const s=e.target;if(s.dataset?.list){const n=s.value==='__new';const x=$(s.id+'_new');x.hidden=!n;if(n)x.focus()}});
 $('dsave').addEventListener('click',async()=>{
  const f=readForm();const msg=$('dmsg');
  if(!db){msg.textContent='Not connected — cannot save yet.';return}
@@ -527,13 +562,13 @@ $('dsave').addEventListener('click',async()=>{
    if(units.some(u=>String(u.id)===id)){msg.textContent='Unit '+id+' already exists.';return}
    delete ch.id;const max=Math.max(0,...units.map(u=>u.order||0));
    await q1('units/'+id,()=>db.doc('units/'+id).set({id,...ch,order:max+1,...stamp()}));
-   toast(`Unit ${id} added`);
+   pushUndo(`Adding unit ${id}`,()=>db.doc('units/'+id).delete());toast(`Unit ${id} added`,1);
   }else{
    delete ch.id;
    if(!Object.keys(ch).length){closeD();return}
    const prev=prevOf(orig,ch),uid=orig.id;
    await write(uid,ch);
-   toast(`Unit ${uid} saved`,()=>write(uid,prev));
+   pushUndo(`Unit ${uid} edits`,()=>write(uid,prev));toast(`Unit ${uid} saved`,1);
   }
   closeD();
  }catch(e){if(!msg.textContent)msg.textContent='Could not save: '+(e?.message||'try again')}
@@ -542,7 +577,7 @@ $('dsave').addEventListener('click',async()=>{
 $('ddel').addEventListener('click',async()=>{
  const b=$('ddel');
  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Confirm delete '+orig.id;return}
- const id=orig.id;try{await q1('units/'+id,()=>db.doc('units/'+id).delete());closeD()}catch(e){fail(e)}
+ const id=orig.id,copy=JSON.parse(JSON.stringify(units.find(u=>String(u.id)===String(id))||{}));try{await q1('units/'+id,()=>db.doc('units/'+id).delete());closeD();pushUndo(`Deleting unit ${id}`,()=>db.doc('units/'+id).set(copy));toast(`Unit ${id} deleted`,1)}catch(e){fail(e)}
 });
 $('dclose').onclick=$('dcancel').onclick=$('scrim').onclick=tryClose;
 addEventListener('keydown',e=>{
@@ -550,6 +585,7 @@ addEventListener('keydown',e=>{
  if(e.key==='Escape'&&open&&!$('rdlg').open){e.preventDefault();tryClose()}
  else if(open&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();$('dsave').click()}
  else if(e.key==='/'&&!open&&!e.target.closest('input,textarea,select,dialog')){e.preventDefault();$('q').focus()}
+ else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey&&!open&&!e.target.closest('input,textarea,select,dialog')&&undos.length){e.preventDefault();undoLast()}
 });
 /* report a problem */
 const rd=$('rdlg');
@@ -557,16 +593,17 @@ function openReport(id){
  if(!canWrite){note('You have view-only access.');return}
  $('rform').reset();$('r_err').textContent='';$('r_who').textContent='';
  $('dl_units').innerHTML=all().map(u=>`<option value="${esc(u.id)}">${esc(u.type||'')} ${esc(u.make||'')}</option>`).join('');
- $('dl_mech2').innerHTML=[...new Set([...LISTS.mechanics,...units.map(u=>u.mechanic).filter(Boolean)])].map(m=>`<option value="${esc(m)}">`).join('');
+ $('r_mech').innerHTML=optsHTML(listOpts('mechanics'),'');$('r_mech_new').hidden=true;
  if(id){$('r_unit').value=id;showWho()}
  rd.showModal();setTimeout(()=>(id?$('r_issue'):$('r_unit')).focus(),30);
 }
-function showWho(){const u=units.find(x=>String(x.id)===$('r_unit').value.trim());$('r_who').textContent=u?`${u.type||''} · ${u.make||''} ${u.year||''}${u.issues?' · already noted: '+u.issues:''}`:($('r_unit').value.trim()?'No unit with that number':'');if(u&&u.mechanic&&!$('r_mech').value)$('r_mech').value=u.mechanic;const r=u&&[...rd.querySelectorAll('[name=r_sev]')].find(x=>x.value===u.flag);if(r)r.checked=true}
+function showWho(){const u=units.find(x=>String(x.id)===$('r_unit').value.trim());$('r_who').textContent=u?`${u.type||''} · ${u.make||''} ${u.year||''}${u.issues?' · already noted: '+u.issues:''}`:($('r_unit').value.trim()?'No unit with that number':'');if(u&&u.mechanic&&!$('r_mech').value){if(![...$('r_mech').options].some(o=>o.value===u.mechanic))$('r_mech').insertAdjacentHTML('afterbegin',`<option>${esc(u.mechanic)}</option>`);$('r_mech').value=u.mechanic}const r=u&&[...rd.querySelectorAll('[name=r_sev]')].find(x=>x.value===u.flag);if(r)r.checked=true}
 $('r_unit').addEventListener('input',showWho);
+$('r_mech').addEventListener('change',()=>{const n=$('r_mech').value==='__new';$('r_mech_new').hidden=!n;if(n)$('r_mech_new').focus()});
 $('r_cancel').onclick=()=>rd.close();
 $('rform').addEventListener('submit',async e=>{
  e.preventDefault();
- const id=$('r_unit').value.trim(),issue=$('r_issue').value.trim(),sev=rd.querySelector('[name=r_sev]:checked').value,mech=$('r_mech').value.trim();
+ const id=$('r_unit').value.trim(),issue=$('r_issue').value.trim(),sev=rd.querySelector('[name=r_sev]:checked').value,mech=($('r_mech').value==='__new'?$('r_mech_new').value:$('r_mech').value).trim();
  const u=units.find(x=>String(x.id)===id);
  if(!u){$('r_err').textContent='Pick a unit number from the list.';$('r_unit').focus();return}
  if(!issue){$('r_err').textContent='Describe the problem.';$('r_issue').focus();return}
@@ -578,6 +615,10 @@ $('rform').addEventListener('submit',async e=>{
  try{await change(u.id,c,`Problem reported on unit ${u.id}`);rd.close()}finally{$('r_ok').disabled=false}
 });
 $('rep').onclick=()=>openReport();
+function curTheme(){return document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}
+function themeIcon(){const d=curTheme()==='dark';$('theme').textContent=d?'☀':'☾';$('theme').title=d?'Switch to light mode':'Switch to dark mode'}
+$('theme').onclick=()=>{const t=curTheme()==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('fleet_theme',t)}catch(e){}themeIcon()};
+themeIcon();
 $('add2').onclick=()=>$('add').click();
 $('out2').onclick=()=>$('out').click();
 $('add').onclick=()=>{if(!canWrite){note('You have view-only access.');return}openUnit(null)};
@@ -603,13 +644,13 @@ if(!cfg||!cfg.apiKey||/PASTE/.test(cfg.apiKey)||!window.firebase){
  auth.onAuthStateChanged(u=>{
   unsubs.forEach(f=>f());unsubs=[];
   if(!u){me=null;$('auth').hidden=false;$('out').hidden=true;$('whoami').textContent='';units=[];tables=[];loaded=false;tLoaded=false;main.innerHTML='';return}
-  me=u;$('auth').hidden=true;$('out').hidden=false;showWho();
+  me=u;$('auth').hidden=true;$('out').hidden=false;showMe();
   canWrite=true;$('add').style.display='';note('');
   connect();
  });
 }
 function myName(){try{return localStorage.getItem('fleet_name')||''}catch(e){return ''}}
-function showWho(){const n=myName();$('whoami').innerHTML='';const s=document.createElement('span');s.textContent=n?'Signed in as '+n+' · ':'Signed in · ';const b=document.createElement('button');b.type='button';b.textContent=n?'change name':'add your name';b.onclick=()=>{const box=document.createElement('input');box.value=n;box.placeholder='Your name';box.style.cssText='font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)';const ok=document.createElement('button');ok.type='button';ok.textContent='Save name';ok.onclick=()=>{try{localStorage.setItem('fleet_name',box.value.trim())}catch(e){}showWho()};$('whoami').replaceChildren(box,ok);box.focus()};$('whoami').append(s,b)}
+function showMe(){const n=myName();$('whoami').innerHTML='';const s=document.createElement('span');s.textContent=n?'Signed in as '+n+' · ':'Signed in · ';const b=document.createElement('button');b.type='button';b.textContent=n?'change name':'add your name';b.onclick=()=>{const box=document.createElement('input');box.value=n;box.placeholder='Your name';box.style.cssText='font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)';const ok=document.createElement('button');ok.type='button';ok.textContent='Save name';ok.onclick=()=>{try{localStorage.setItem('fleet_name',box.value.trim())}catch(e){}showMe()};$('whoami').replaceChildren(box,ok);box.focus()};$('whoami').append(s,b)}
 function connect(){
  const timer=setTimeout(()=>{if(!loaded)note('Still connecting to the fleet data… check your internet connection.')},10000);
  unsubs.push(db.collection('units').onSnapshot({includeMetadataChanges:true},s=>{
@@ -637,8 +678,33 @@ function showImport(){
 }
 /* ---------- backups ---------- */
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
-$('backup').onclick=()=>dl(`fleet-backup-${iso(today())}.json`,JSON.stringify({units,tables:tables.map(t=>({...t,rows:(t.rows||[]).map(r=>({c:r}))}))},null,1),'application/json');
-$('csv').onclick=()=>{const cols=['id','type','make','year','length','vin','plate','flag','location','issues','mechanic','status','priority','repairStart','repairNotes','lastFixed','safetyLast','safetyInt','pmbLast','pmbInt','reefer','reeferSerial','compSerial','compType','emissions','notes','updatedAt','updatedByName'];const q=v=>{v=v==null?'':typeof v==='object'?JSON.stringify(v):String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};dl(`fleet-units-${iso(today())}.csv`,[cols.join(','),...all().map(u=>cols.map(c=>q(u[c])).join(','))].join('\n'),'text/csv')};
+const bd=$('bdlg');let pendingRestore=null;
+function lastBk(){let d='';try{d=localStorage.getItem('fleet_last_backup')||''}catch(e){}$('blast').textContent=d?'Last backup downloaded on this device: '+fd(pd(d)):'No backup downloaded on this device yet. Download one every week or so and keep it somewhere safe.'}
+function openBk(){pendingRestore=null;$('b_file').value='';$('b_sum').textContent='';$('b_err').textContent='';$('b_restore').hidden=true;lastBk();bd.showModal()}
+$('bk').onclick=$('bk2').onclick=openBk;$('b_close').onclick=()=>bd.close();
+$('b_json').onclick=()=>{dl(`fleet-backup-${iso(today())}.json`,JSON.stringify({app:'burnac-fleet',version:1,exportedAt:new Date().toISOString(),units,tables:tables.map(t=>({...t,rows:(t.rows||[]).map(r=>({c:r}))}))},null,1),'application/json');try{localStorage.setItem('fleet_last_backup',iso(today()))}catch(e){}lastBk();toast('Backup saved to your Downloads folder')};
+$('b_csv').onclick=()=>{const cols=['id','type','make','year','length','vin','plate','flag','location','issues','mechanic','status','priority','repairStart','repairNotes','lastFixed','safetyLast','safetyInt','pmbLast','pmbInt','reefer','reeferSerial','compSerial','compType','emissions','notes','updatedAt','updatedByName'];const q=v=>{v=v==null?'':typeof v==='object'?JSON.stringify(v):String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};dl(`fleet-units-${iso(today())}.csv`,'\ufeff'+[cols.join(','),...all().map(u=>cols.map(c=>q(u[c])).join(','))].join('\n'),'text/csv');toast('Spreadsheet saved to your Downloads folder')};
+$('b_file').addEventListener('change',async()=>{
+ $('b_err').textContent='';$('b_sum').textContent='';$('b_restore').hidden=true;pendingRestore=null;
+ const f=$('b_file').files[0];if(!f)return;
+ try{const d=JSON.parse(await f.text());
+  if(!d||!Array.isArray(d.units)||!d.units.every(u=>u&&u.id!=null))throw new Error('This is not a fleet backup file.');
+  const tb=Array.isArray(d.tables)?d.tables.filter(t=>t&&t.id):[];
+  const ids=new Set(d.units.map(u=>String(u.id)));const extra=units.filter(u=>!ids.has(String(u.id))).length;
+  pendingRestore={units:d.units,tables:tb};
+  $('b_sum').textContent=`This backup${d.exportedAt?' from '+new Date(d.exportedAt).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}):''} has ${d.units.length} units and ${tb.length} cost tables. Restoring replaces those units and tables with the backup's version.${extra?` ${extra} unit${extra>1?'s':''} added since the backup will be kept.`:''} A safety backup of the current data downloads first.`;
+  $('b_restore').hidden=false;
+ }catch(e){$('b_err').textContent='Could not read that file: '+e.message}
+});
+$('b_restore').onclick=async()=>{
+ if(!pendingRestore)return;const b=$('b_restore');b.disabled=true;
+ try{
+  dl(`fleet-before-restore-${iso(today())}.json`,JSON.stringify({app:'burnac-fleet',version:1,exportedAt:new Date().toISOString(),units,tables:tables.map(t=>({...t,rows:(t.rows||[]).map(r=>({c:r}))}))},null,1),'application/json');
+  const ops=[...pendingRestore.units.map(u=>['units/'+u.id,{...u,id:String(u.id)}]),...pendingRestore.tables.map(t=>['tables/'+t.id,{...t,rows:(t.rows||[]).map(r=>Array.isArray(r)?{c:r}:r)}])];
+  for(let i=0;i<ops.length;i+=400){const bt=db.batch();ops.slice(i,i+400).forEach(([p,d])=>bt.set(db.doc(p),d));await bt.commit()}
+  bd.close();toast(`Restored ${pendingRestore.units.length} units and ${pendingRestore.tables.length} cost tables`);pendingRestore=null;
+ }catch(e){$('b_err').textContent='Restore failed: '+(e.code==='permission-denied'?'not allowed.':e.message)}finally{b.disabled=false}
+};
 
 }
 </script>
