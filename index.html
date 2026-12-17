@@ -152,11 +152,11 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 footer{max-width:1240px;margin:auto;padding:0 16px 40px;color:var(--mute);font-size:14px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
 footer button{background:none;border:0;color:inherit;text-decoration:underline;padding:0;min-height:36px}
 </style>
-<div id="auth"><div class="box"><h1>Burnac <span>fleet</span></h1><p>Sign in with your work account to see and update the fleet.</p>
-<button type="button" class="btn pri" id="gsign">Sign in with Google</button>
-<div class="or">or with email</div>
-<form id="eform"><input id="aemail" type="email" autocomplete="username" placeholder="Email" required><input id="apass" type="password" autocomplete="current-password" placeholder="Password" required>
-<button type="submit" class="btn">Sign in</button><button type="button" class="btn" id="areset">Forgot password?</button></form>
+<div id="auth"><div class="box"><h1>Burnac <span>fleet</span></h1><p>Enter the team password to open the fleet.</p>
+<form id="eform"><input id="aemail" type="text" autocomplete="username" value="team" hidden aria-hidden="true">
+<input id="apass" type="password" autocomplete="current-password" placeholder="Team password" required autofocus>
+<input id="aname" type="text" autocomplete="name" placeholder="Your name (shows who made each change)">
+<button type="submit" class="btn pri">Open fleet</button></form>
 <div id="aerr" role="alert"></div></div></div>
 <main id="main"><p class="empty">Loading fleet…</p></main>
 <footer><span id="whoami"></span><button type="button" id="backup">Download a backup (JSON)</button><button type="button" id="csv">Download units (CSV)</button></footer>
@@ -210,7 +210,7 @@ body.open #drawer{transform:none}body.open #scrim{display:block}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=2"></script>
+<script src="firebase-config.js?v=3"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -426,7 +426,7 @@ const chains={};
 function q1(path,fn){const p=(chains[path]||Promise.resolve()).then(fn,fn);chains[path]=p.catch(()=>{});return p}
 function note(t){$('note').textContent=t}
 function fail(e){if(e?.code==='permission-denied'){canWrite=false;note('Your account is not on the access list, so changes cannot be saved. Ask the owner to add you.');render();return}if(e?.code==='invalid_argument'&&!canWrite){note('You can view this fleet but not change it.')}else if(e?.code==='invalid_argument'){canWrite=false;note('Your changes could not be saved: you have view-only access.');render()}else note('Could not save: '+(e?.message||'try again'))}
-function stamp(){return {updatedAt:new Date().toISOString(),...(me?{updatedBy:me.email||'',updatedByName:me.displayName||me.email||''}:{})}}
+function stamp(){let n='';try{n=localStorage.getItem('fleet_name')||''}catch(e){}return {updatedAt:new Date().toISOString(),updatedByName:n||'Team'}}
 function flat(c){const o={};for(const[k,v]of Object.entries(c)){if(k==='decal'&&v&&typeof v==='object')for(const[d,x]of Object.entries(v))o['decal.'+d]=x;else o[k]=v}return o}
 function write(id,changes){if(!db)return Promise.reject({message:'not connected'});return q1('units/'+id,()=>db.doc('units/'+id).update({...flat(changes),...stamp()})).catch(e=>{fail(e);throw e})}
 let tt=null,undoFn=null;
@@ -566,19 +566,20 @@ if(!cfg||!cfg.apiKey||/PASTE/.test(cfg.apiKey)||!window.firebase){
  db=firebase.firestore();
  try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
  const aerr=t=>$('aerr').textContent=t;
- const nice=e=>({'auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'No account with that email.','auth/too-many-requests':'Too many tries. Wait a minute and try again.','auth/popup-closed-by-user':'The sign-in window was closed.','auth/unauthorized-domain':'This web address is not allowed yet: add it under Firebase › Authentication › Settings › Authorized domains.'}[e.code]||e.message);
- $('gsign').onclick=()=>{aerr('');auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>aerr(nice(e)))};
- $('eform').addEventListener('submit',e=>{e.preventDefault();aerr('');auth.signInWithEmailAndPassword($('aemail').value.trim(),$('apass').value).catch(e=>aerr(nice(e)))});
- $('areset').onclick=()=>{const m=$('aemail').value.trim();if(!m){aerr('Type your email first.');return}auth.sendPasswordResetEmail(m).then(()=>aerr('Reset email sent to '+m+'.')).catch(e=>aerr(nice(e)))};
+ const nice=e=>({'auth/invalid-credential':'Wrong password.','auth/wrong-password':'Wrong password.','auth/user-not-found':'The team account is not set up yet. See the README.','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.','auth/network-request-failed':'No internet connection.'}[e.code]||e.message);
+ try{$('aname').value=localStorage.getItem('fleet_name')||''}catch(e){}
+ $('eform').addEventListener('submit',e=>{e.preventDefault();aerr('');const n=$('aname').value.trim();try{if(n)localStorage.setItem('fleet_name',n)}catch(x){}auth.signInWithEmailAndPassword(window.FLEET_TEAM_EMAIL,$('apass').value).then(()=>{$('apass').value=''}).catch(e=>aerr(nice(e)))});
  $('out').onclick=()=>auth.signOut();
  auth.onAuthStateChanged(u=>{
   unsubs.forEach(f=>f());unsubs=[];
   if(!u){me=null;$('auth').hidden=false;$('out').hidden=true;$('whoami').textContent='';units=[];tables=[];loaded=false;tLoaded=false;main.innerHTML='';return}
-  me=u;$('auth').hidden=true;$('out').hidden=false;$('whoami').textContent='Signed in as '+(u.email||u.displayName||'');
+  me=u;$('auth').hidden=true;$('out').hidden=false;showWho();
   canWrite=true;$('add').style.display='';note('');
   connect();
  });
 }
+function myName(){try{return localStorage.getItem('fleet_name')||''}catch(e){return ''}}
+function showWho(){const n=myName();$('whoami').innerHTML='';const s=document.createElement('span');s.textContent=n?'Signed in as '+n+' · ':'Signed in · ';const b=document.createElement('button');b.type='button';b.textContent=n?'change name':'add your name';b.onclick=()=>{const box=document.createElement('input');box.value=n;box.placeholder='Your name';box.style.cssText='font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)';const ok=document.createElement('button');ok.type='button';ok.textContent='Save name';ok.onclick=()=>{try{localStorage.setItem('fleet_name',box.value.trim())}catch(e){}showWho()};$('whoami').replaceChildren(box,ok);box.focus()};$('whoami').append(s,b)}
 function connect(){
  const timer=setTimeout(()=>{if(!loaded)note('Still connecting to the fleet data… check your internet connection.')},10000);
  unsubs.push(db.collection('units').onSnapshot(s=>{
@@ -588,7 +589,7 @@ function connect(){
   if(!units.length){if(!s.metadata.fromCache)showImport();return}
   sched();
   if(st.edit&&!st.isNew&&document.body.classList.contains('open')&&!units.some(u=>String(u.id)===st.edit))closeD();
- },e=>{clearTimeout(timer);loaded=true;if(e.code==='permission-denied'){canWrite=false;main.innerHTML='<h2>No access yet</h2><p class="empty">You are signed in as '+esc(me?.email||'')+', but this account is not on the fleet access list. Ask the owner to add your email, then reload this page.</p>';note('')}else{note('Fleet data could not be loaded: '+e.message);render()}}));
+ },e=>{clearTimeout(timer);loaded=true;if(e.code==='permission-denied'){canWrite=false;main.innerHTML='<h2>No access yet</h2><p class="empty">The team account is not on the access list yet. Add its email to config/access in Firestore (see the README), then reload.</p>';note('')}else{note('Fleet data could not be loaded: '+e.message);render()}}));
  unsubs.push(db.collection('tables').onSnapshot(s=>{tables=s.docs.map(d=>{const x=d.data();return {...x,id:d.id,rows:(x.rows||[]).map(r=>Array.isArray(r)?r:(r.c||[]))}});tLoaded=true;if(st.view==='costs')sched()},e=>{tLoaded=true}));
 }
 function showImport(){
