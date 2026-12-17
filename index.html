@@ -1,7 +1,12 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Burnac fleet management</title>
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Fleet">
+<link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <style>
@@ -31,9 +36,27 @@ header{background:#111;color:#fff;position:sticky;top:0;z-index:5}
 .kbd{font-size:12px;color:#888;border:1px solid #444;border-radius:4px;padding:0 5px;margin-left:-6px}
 @media(max-width:600px){.kbd{display:none}}
 nav{max-width:1240px;margin:auto;padding:8px 12px 0;display:flex;gap:2px;overflow-x:auto}
-nav a{color:#bbb;text-decoration:none;padding:10px 12px 12px;white-space:nowrap;border-bottom:3px solid transparent;font-weight:500}
+nav a{flex:none;color:#bbb;text-decoration:none;padding:10px 12px 12px;white-space:nowrap;border-bottom:3px solid transparent;font-weight:500}
 nav a:hover{color:#fff}
 nav a.on{color:#fff;border-bottom-color:#ff4a1c}
+.mob{display:none}
+@media(max-width:700px){
+ header{position:static}
+ .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:12px 12px 12px}
+ .top h1{font-size:26px}
+ #q{grid-column:1/-1;grid-row:2;width:100%}
+ #add,#out,.kbd{display:none}
+ #rep{padding:8px 12px}
+ nav{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#111;padding:0 4px calc(env(safe-area-inset-bottom) + 2px);border-top:1px solid #333;scrollbar-width:none}
+ nav::-webkit-scrollbar{display:none}
+ nav a{padding:14px 12px;border-bottom:0;border-top:3px solid transparent;font-size:15px}
+ nav a.on{border-top-color:#ff4a1c}
+ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+ main{padding:16px 12px 40px}
+ .mob{display:inline-block}
+ #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
+ h2{font-size:30px}
+}
 #note{max-width:1240px;margin:auto;padding:0 16px;font-size:14px;color:var(--mute)}
 #note:not(:empty){padding-top:10px}
 main{max-width:1240px;margin:auto;padding:20px 16px 60px}
@@ -96,6 +119,8 @@ h3{font-size:22px;margin:24px 0 10px}
 .att li .u{font:800 22px/1 "Sofia Sans Condensed",sans-serif;width:52px;flex:none}
 .att li .t{flex:1;font-size:15px}
 .att li .t small{display:block;color:var(--mute)}
+@media(max-width:700px){.att li{flex-wrap:wrap;row-gap:4px}.att li .t{flex:1 1 100%;order:3}.att li .sm{margin-left:auto}.hero{gap:8px}.ag button{font-size:13px!important}}
+@media(max-width:600px){.wide{min-width:0}.stack td{padding-inline-start:7.5em}.stack td::before{width:7em;margin-inline-start:-7.5em}.stack tr{border-bottom:1px solid var(--line)}.stack td.n{text-align:start}.stack td.mini{font-size:15px}.tools .count{flex-basis:100%;margin-left:0}}
 .chip{display:inline-block;padding:2px 8px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
 .k-oos{background:var(--accbg);color:var(--acc)}.k-min{background:var(--ambbg);color:var(--amb)}.k-sto{background:var(--graybg);color:var(--gray)}.k-shop{background:var(--bluebg);color:var(--blue)}.k-ok{background:var(--okbg);color:var(--ok)}
 .ulink{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;min-height:32px}
@@ -160,7 +185,7 @@ footer button{background:none;border:0;color:inherit;text-decoration:underline;p
 <button type="submit" class="btn pri">Open fleet</button></form>
 <div id="aerr" role="alert"></div></div></div>
 <main id="main"><p class="empty">Loading fleet…</p></main>
-<footer><span id="whoami"></span><button type="button" id="backup">Download a backup (JSON)</button><button type="button" id="csv">Download units (CSV)</button></footer>
+<footer><span id="whoami"></span><button type="button" class="mob" id="add2">Add a unit</button><button type="button" class="mob" id="out2">Sign out</button><button type="button" id="backup">Download a backup (JSON)</button><button type="button" id="csv">Download units (CSV)</button></footer>
 
 <style>
 #scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9;display:none}
@@ -173,6 +198,7 @@ body.open #drawer{transform:none}body.open #scrim{display:block}
 #dbody legend{font:800 20px/1 "Sofia Sans Condensed",sans-serif;padding:0 0 8px;color:var(--acc)}
 #dbody label{display:grid;gap:3px;font-size:13px;color:var(--mute);font-weight:500}
 #dbody label.full{grid-column:1/-1}
+@media(max-width:600px){#dbody fieldset{grid-template-columns:minmax(0,1fr)}#dhead h2{font-size:30px}#dfoot{padding-bottom:calc(12px + env(safe-area-inset-bottom))}}
 #dbody label.cb{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink)}
 #dbody input:not([type=checkbox]),#dbody select,#dbody textarea{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:8px 10px;font-size:16px;min-height:42px;width:100%;color:var(--ink)}
 #dbody textarea{min-height:70px;resize:vertical}
@@ -211,7 +237,7 @@ body.open #drawer{transform:none}body.open #scrim{display:block}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=4"></script>
+<script src="firebase-config.js?v=5"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -352,7 +378,7 @@ function vUnits(U){
  const R=U.filter(match);
  exportRows=R.map(u=>({Unit:u.id,Type:u.type,Make:u.make,Year:u.year,Length:u.length??'',VIN:u.vin||'',Licence:u.plate||'',Reefer:u.reefer||'','Reefer serial':u.reeferSerial||'','Compressor serial':u.compSerial||'','Compressor type':u.compType||'',Emissions:u.emissions?'Yes':'',Notes:u.notes||''}));
  return `<h2>Unit info</h2><p class="sub">${R.length} units. Emissions marks units on the emissions list.</p>
- <div class="scroll"><table class="wide" id="xt"><thead><tr><th>Unit</th><th>Type</th><th>Make</th><th class="n">Year</th><th class="n">Length</th><th>VIN</th><th>Licence</th><th>Reefer</th><th>Reefer serial</th><th>Compressor</th><th>Emis.</th><th>Notes</th></tr></thead><tbody>${R.map(u=>`<tr class="click" data-u="${esc(u.id)}"><td><b>${esc(u.id)}</b></td><td>${esc(u.type)}</td><td>${esc(u.make)}</td><td class="n">${esc(u.year)}</td><td class="n">${u.length?esc(u.length)+"'":''}</td><td style="font-variant-numeric:tabular-nums">${esc(u.vin)}</td><td>${esc(u.plate)}</td><td>${esc(u.reefer)}</td><td>${esc(u.reeferSerial)}</td><td>${esc([u.compSerial,u.compType].filter(Boolean).join(' · '))}</td><td>${u.emissions?'✓':''}</td><td class="mini">${esc(u.notes)}</td></tr>`).join('')}</tbody></table></div>`;
+ <div class="scroll"><table class="wide stack" id="xt"><thead><tr><th>Unit</th><th>Type</th><th>Make</th><th class="n">Year</th><th class="n">Length</th><th>VIN</th><th>Licence</th><th>Reefer</th><th>Reefer serial</th><th>Compressor</th><th>Emis.</th><th>Notes</th></tr></thead><tbody>${R.map(u=>`<tr class="click" data-u="${esc(u.id)}"><td><b>${esc(u.id)}</b></td><td>${esc(u.type)}</td><td>${esc(u.make)}</td><td class="n">${esc(u.year)}</td><td class="n">${u.length?esc(u.length)+"'":''}</td><td style="font-variant-numeric:tabular-nums">${esc(u.vin)}</td><td>${esc(u.plate)}</td><td>${esc(u.reefer)}</td><td>${esc(u.reeferSerial)}</td><td>${esc([u.compSerial,u.compType].filter(Boolean).join(' · '))}</td><td>${u.emissions?'✓':''}</td><td class="mini">${esc(u.notes)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 function vDecals(U){
@@ -378,9 +404,10 @@ function vCosts(){
 }
 
 let exportRows=[];
+let lastView=null;
 function render(){
  pending=false;
- $('nav').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" class="${st.view===k?'on':''}">${l}</a>`).join('');
+ $('nav').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" class="${st.view===k?'on':''}">${l}</a>`).join('');if(lastView!==st.view){lastView=st.view;$('nav').querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center'})}
  if(!loaded){return}
  exportRows=[];
  const U=all();
@@ -551,6 +578,8 @@ $('rform').addEventListener('submit',async e=>{
  try{await change(u.id,c,`Problem reported on unit ${u.id}`);rd.close()}finally{$('r_ok').disabled=false}
 });
 $('rep').onclick=()=>openReport();
+$('add2').onclick=()=>$('add').click();
+$('out2').onclick=()=>$('out').click();
 $('add').onclick=()=>{if(!canWrite){note('You have view-only access.');return}openUnit(null)};
 
 /* ---------- boot ---------- */
