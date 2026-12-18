@@ -632,14 +632,14 @@ const cfg=window.FIREBASE_CONFIG;
 function start(){route()}
 start();
 if(!cfg||!cfg.apiKey||/PASTE/.test(cfg.apiKey)||!window.firebase){
- $('auth').innerHTML='<div class="box"><h1>Setup needed</h1><p>Add your Firebase settings to <b>firebase-config.js</b>. The README in this repo walks through it.</p></div>';
+ $('auth').innerHTML='<div class="box"><h1>Setup needed</h1><p>Add your Firebase settings to <b>firebase-config.js</b>.</p></div>';
 }else{
  firebase.initializeApp(cfg);
  const auth=firebase.auth();
  db=firebase.firestore();
  try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
  const aerr=t=>$('aerr').textContent=t;
- const nice=e=>({'auth/invalid-credential':'Wrong password.','auth/wrong-password':'Wrong password.','auth/user-not-found':'The team account is not set up yet. See the README.','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.','auth/network-request-failed':'No internet connection.'}[e.code]||e.message);
+ const nice=e=>({'auth/invalid-credential':'Wrong password.','auth/wrong-password':'Wrong password.','auth/user-not-found':'The team account is not set up yet.','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.','auth/network-request-failed':'No internet connection.'}[e.code]||e.message);
  try{$('aname').value=localStorage.getItem('fleet_name')||''}catch(e){}
  $('eform').addEventListener('submit',e=>{e.preventDefault();aerr('');const n=$('aname').value.trim();try{if(n)localStorage.setItem('fleet_name',n)}catch(x){}auth.signInWithEmailAndPassword(window.FLEET_TEAM_EMAIL,$('apass').value).then(()=>{$('apass').value=''}).catch(e=>aerr(nice(e)))});
  $('out').onclick=()=>auth.signOut();
@@ -662,7 +662,7 @@ function connect(){
   if(!units.length){if(!s.metadata.fromCache)showImport();else main.innerHTML='<p class="empty">Loading fleet…</p>';return}
   sched();
   if(st.edit&&!st.isNew&&document.body.classList.contains('open')&&!units.some(u=>String(u.id)===st.edit))closeD();
- },e=>{clearTimeout(timer);loaded=true;if(e.code==='permission-denied'){canWrite=false;main.innerHTML='<h2>No access yet</h2><p class="empty">The team account is not on the access list yet. Add its email to config/access in Firestore (see the README), then reload.</p>';note('')}else{note('Fleet data could not be loaded: '+e.message);render()}}));
+ },e=>{clearTimeout(timer);loaded=true;if(e.code==='permission-denied'){canWrite=false;main.innerHTML='<h2>No access yet</h2><p class="empty">The team account is not on the access list yet. Add its email to config/access in Firestore, then reload.</p>';note('')}else{note('Fleet data could not be loaded: '+e.message);render()}}));
  unsubs.push(db.collection('tables').onSnapshot(s=>{tables=s.docs.map(d=>{const x=d.data();return {...x,id:d.id,rows:(x.rows||[]).map(r=>Array.isArray(r)?r:(r.c||[]))}});tLoaded=true;if(st.view==='costs')sched()},e=>{tLoaded=true}));
 }
 function showImport(){
