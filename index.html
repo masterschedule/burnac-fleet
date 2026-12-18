@@ -106,6 +106,7 @@ button.chip{border:2px solid transparent;cursor:pointer}button.chip.on{border-co
 #rdlg .row{display:flex;gap:8px;justify-content:flex-end}
 #rdlg .err{color:var(--acc);font-size:14px;min-height:1em}
 #rdlg .who{font-size:14px;color:var(--mute);margin-top:-6px}
+#mdlg{border:0;border-radius:12px;padding:0;width:min(380px,calc(100% - 24px));background:var(--bg);color:var(--ink)}#mdlg::backdrop{background:rgba(0,0,0,.45)}#mdlg form{padding:20px;display:grid;gap:12px}#mdlg h2{font-size:28px;margin:0}#mdlg label{display:grid;gap:6px;font-size:14px;color:var(--mute);font-weight:500}#mdlg input{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:9px 10px;font-size:16px;min-height:44px}#mdlg .who{font-size:14px;color:var(--mute);margin:-6px 0 0}#mdlg .err{color:var(--acc);font-size:14px}#mdlg .row{display:flex;gap:8px;justify-content:flex-end}
 #bdlg{border:0;border-radius:12px;padding:0;width:min(480px,calc(100% - 24px));background:var(--bg);color:var(--ink)}
 #bdlg::backdrop{background:rgba(0,0,0,.45)}
 #bdlg form{padding:20px;display:grid;gap:10px}#bdlg h2{font-size:32px;margin:0}
@@ -251,6 +252,12 @@ body.open #drawer{transform:none}body.open #scrim{display:block}
 <div class="row"><button type="button" class="btn" id="r_cancel">Cancel</button><button type="submit" class="btn pri" id="r_ok">Report problem</button></div>
 <datalist id="dl_units"></datalist><datalist id="dl_mech2"></datalist>
 </form></dialog>
+<dialog id="mdlg" aria-labelledby="m_title"><form id="mform" method="dialog">
+<h2 id="m_title">Mark done</h2><p class="who" id="m_last"></p>
+<label>Date it was done<input type="date" id="m_date" required></label>
+<div class="err" id="m_err" role="alert"></div>
+<div class="row"><button type="button" class="btn" id="m_cancel">Cancel</button><button type="submit" class="btn pri">Save</button></div>
+</form></dialog>
 <dialog id="bdlg" aria-labelledby="btitle"><form method="dialog" id="bform">
 <h2 id="btitle">Backup &amp; restore</h2>
 <p class="who" id="blast"></p>
@@ -280,11 +287,11 @@ const LISTS={
  mechanics:['1313','JB','Shiraz','Express','Tire Terminal','Afzal','Kurt Stonechip','Crestlawn','Toronto Reefer','TDI','Reefer Sales'],
  locations:['Kelfield','Zenway','OFT','JB','Express','Vision','Metro','Crestlawn','Arteest','TDI','Reefer Sales','1313']
 };
-const VIEWS=[['overview','Overview'],['repairs','Repairs'],['safety','Safety'],['pmb','PMB'],['calendar','Due by month'],['mechanics','Mechanics'],['units','Unit info'],['decals','Decal work'],['costs','Costs']];
+const VIEWS=[['overview','Overview'],['repairs','Repairs'],['safety','Safety'],['pmb','PMB'],['grease','Grease'],['calendar','Due by month'],['mechanics','Mechanics'],['units','Unit info'],['decals','Decal work'],['costs','Costs']];
 const FIELDS=[
  ['Unit',[['id','Unit #','text'],['type','Asset type','list','types'],['make','Make','list','makes'],['year','Year','number'],['length','Length (ft)','number'],['plate','Licence #','text'],['vin','VIN','text',1],['notes','Notes','area',1]]],
  ['Repair',[['flag','Repair flag','select',FLAGS],['location','Shop / yard','list','locations'],['issues','Issues','area',1],['mechanic','Mechanic','list','mechanics'],['status','Repair status','select',['','In Progress','Waiting for Parts','Completed']],['priority','Priority','select',['','High','Low']],['repairStart','Repair start','date'],['repairNotes','Repair notes','text',1]]],
- ['Safety & PMB',[['safetyLast','Last safety','date'],['safetyInt','Safety interval','select',['','Annual','6 Months']],['pmbLast','Last PMB','date'],['pmbInt','PMB interval','select',['','Annual','6 Months']],['_calc','','calc']]],
+ ['Safety, PMB & grease',[['safetyLast','Last safety','date'],['safetyInt','Safety interval','select',['','Annual','6 Months']],['pmbLast','Last PMB','date'],['pmbInt','PMB interval','select',['','Annual','6 Months']],['greaseLast','Last greased','date'],['_calc','','calc']]],
  ['Reefer',[['reefer','Reefer model','text'],['reeferSerial','Reefer serial','text'],['compSerial','Compressor serial','text'],['compType','Compressor type','text']]],
  ['Tracking',[['emissions','On emissions list','check'],['decal.alum','Decal: aluminum polish','check'],['decal.paint','Decal: paint polish','check'],['decal.arteest','Decal: Arteest','check']]]
 ];
@@ -307,7 +314,8 @@ function cat(t){t=(t||'').toLowerCase();if(t.startsWith('trailer'))return 'Trail
 function calc(u){
  const sE=edate(u.safetyLast,mo(u.safetyInt)),pE=edate(u.pmbLast,mo(u.pmbInt));
  const rs=pd(u.repairStart);
- return {...u,flag:u.flag||'N/A',cat:cat(u.type),sExp:sE,sDays:dd(sE),pExp:pE,pDays:dd(pE),down:rs?Math.round((today()-rs)/864e5):null};
+ const gl=pd(u.greaseLast);
+ return {...u,gDays:gl?Math.round((today()-gl)/864e5):null,flag:u.flag||'N/A',cat:cat(u.type),sExp:sE,sDays:dd(sE),pExp:pE,pDays:dd(pE),down:rs?Math.round((today()-rs)/864e5):null};
 }
 const chip=f=>`<span class="chip k-${FLAGK[f]||'ok'}">${esc(FLAGLBL[f]||f)}</span>`;
 const ulink=(id,extra='')=>`<button type="button" class="ulink" data-u="${esc(id)}">${esc(id)}${extra}</button>`;
@@ -341,9 +349,9 @@ function vOverview(U){
  });
  att.sort((a,b)=>a[0]-b[0]);
  const sto=U.filter(u=>u.flag==='Out of Service - Storage'&&u.sDays!=null&&u.sDays<0).length;
- return `${hint('ov','<b>Tip:</b> click any number to see those units, and click a unit number to open it. When a safety or PMB is done, press <b>Done today</b> to reset its date.')}<div class="kpis">${k.map(([v,l,h,g])=>`<button type="button" class="kpi${h&&v?' hot':''}" data-go="${esc(g)}"><b>${v}</b><span>${l}</span></button>`).join('')}</div>
+ return `${hint('ov','<b>Tip:</b> click any number to see those units, and click a unit number to open it. When a safety or PMB is done, press <b>Mark done</b> and pick the date it was done.')}<div class="kpis">${k.map(([v,l,h,g])=>`<button type="button" class="kpi${h&&v?' hot':''}" data-go="${esc(g)}"><b>${v}</b><span>${l}</span></button>`).join('')}</div>
  <div class="hero"><section><h2>Needs attention · ${att.length}</h2><p class="sub">Grouped by out of service, safety and PMB, as of ${fd(today())}.${sto?` ${sto} storage trailer${sto>1?'s':''} with lapsed safety left off.`:''}</p>
- ${att.length?[['Out of service',x=>!x[4],'repairs'],['Safety',x=>x[4]==='safety','safety'],['PMB',x=>x[4]==='pmb','pmb']].map(([g,fn,go])=>{const L=att.filter(fn);return L.length?`<h3 class="ag">${g} <small>${L.length}</small><button type="button" class="ulink" data-go="${go}:${go==='repairs'?'Flagged - Out of Service':'all'}" style="margin-left:auto;font-size:14px;font-family:inherit;font-weight:600">See all ${g==='Out of service'?'repairs':g==='Safety'?'safety':'PMB'} →</button></h3><ul class="att">${L.map(([,u,c,t,w])=>`<li><span class="u">${ulink(u.id)}</span>${c}<span class="t">${esc(t)}<small>${esc(u.type||'')}${u.mechanic?' · '+esc(u.mechanic):''}</small></span>${w&&canWrite?`<button type="button" class="sm go" data-done="${esc(u.id)}" data-what="${w}">Done today</button>`:''}</li>`).join('')}</ul>`:''}).join(''):'<p class="empty">Nothing needs attention.</p>'}</section>
+ ${att.length?[['Out of service',x=>!x[4],'repairs'],['Safety',x=>x[4]==='safety','safety'],['PMB',x=>x[4]==='pmb','pmb']].map(([g,fn,go])=>{const L=att.filter(fn);return L.length?`<h3 class="ag">${g} <small>${L.length}</small><button type="button" class="ulink" data-go="${go}:${go==='repairs'?'Flagged - Out of Service':'all'}" style="margin-left:auto;font-size:14px;font-family:inherit;font-weight:600">See all ${g==='Out of service'?'repairs':g==='Safety'?'safety':'PMB'} →</button></h3><ul class="att">${L.map(([,u,c,t,w])=>`<li><span class="u">${ulink(u.id)}</span>${c}<span class="t">${esc(t)}<small>${esc(u.type||'')}${u.mechanic?' · '+esc(u.mechanic):''}</small></span>${w&&canWrite?`<button type="button" class="sm go" data-done="${esc(u.id)}" data-what="${w}">Mark done</button>`:''}</li>`).join('')}</ul>`:''}).join(''):'<p class="empty">Nothing needs attention.</p>'}</section>
  <section><h2>Fleet by type</h2><p class="sub">Status of every unit, from its repair flag.</p><div class="bars">${cats.map(c=>`<div class="bar"><div class="lbl">${esc(c.c)}<small>${c.t} units · ${c.ok+c.min} active</small></div><div class="track" style="width:${c.t/mx*100}%">${[['ok',c.ok],['min',c.min],['oos',c.oos],['shop',c.shop],['sto',c.sto]].filter(x=>x[1]).map(([k,v])=>`<i class="c-${k}" style="width:${v/c.t*100}%" title="${v}"></i>`).join('')}</div></div>`).join('')}</div>
  <div class="legend"><span><i class="c-ok"></i>Active</span><span><i class="c-min"></i>Minor flag</span><span><i class="c-oos"></i>Out of service</span><span><i class="c-shop"></i>In shop</span><span><i class="c-sto"></i>Storage</span></div>
  <table class="stack" style="margin-top:18px"><thead><tr><th>Type</th><th class="n">Total</th><th class="n">Active</th><th class="n">Minor</th><th class="n">Out of service</th><th class="n">Storage</th><th class="n">Shop</th></tr></thead><tbody>${cats.map(c=>`<tr><td><b>${esc(c.c)}</b></td><td class="n">${c.t}</td><td class="n">${c.ok+c.min}</td><td class="n">${c.min}</td><td class="n">${c.oos}</td><td class="n">${c.sto}</td><td class="n">${c.shop}</td></tr>`).join('')}</tbody></table></section></div>`;
@@ -379,9 +387,20 @@ function vDue(U,kind){
  return `<h2>${S?'Safety inspections':'PMB (preventive maintenance)'}</h2><p class="sub">${tracked.length} units tracked. The due date is the last ${S?'safety':'PMB'} plus its interval${S?' (usually a year)':st.dCat==='trailers'?' (a year for trailers)':st.dCat==='trucks'?' (6 months for trucks)':' (6 months for trucks, a year for trailers)'}.</p>
  <div class="sumrow">${[['all','ok','All tracked',tracked.length],['over','oos','Overdue',over],['soon','min','Due in 30 days',soon],['missing','sto','No date',miss]].map(([k,c,l,n])=>`<button type="button" class="chip k-${c}${f===k?' on':''}" data-m="${k}" data-kind="${kind}">${l} ${n}</button>`).join('')}</div>
  <div class="tools"><div class="seg" id="dSeg">${[['','All units'],['trucks','Trucks'],['trailers','Trailers']].map(([k,l])=>`<button type="button" data-dcat="${k}" class="${(st.dCat||'')===k?'on':''}">${l}</button>`).join('')}</div><select id="mSort" aria-label="Sort"><option value="due" ${st.mSort==='due'?'selected':''}>Soonest due first</option><option value="unit" ${st.mSort!=='due'?'selected':''}>Sort by unit</option></select><span class="count">${R.length} units</span></div>
- ${R.length?`<table class="stack" id="xt"><thead><tr><th>Unit</th><th>Type</th><th>Last ${S?'safety':'PMB'}</th><th>Interval</th><th>Due date</th><th>Days left</th><th></th></tr></thead><tbody>${R.map(u=>`<tr class="click" data-u="${esc(u.id)}"><td><b>${esc(u.id)}</b> <span class="mini">${esc(u.make||'')} ${esc(u.year||'')}</span></td><td>${esc(u.type)}</td><td>${fd(pd(u[lK]))||'<span class="mini">—</span>'}</td><td class="mini">${esc(u[iK])}</td><td>${fd(u[xK])||'<span class="mini">—</span>'}</td><td>${dueTxt(u[dK])}</td><td>${canWrite?`<button type="button" class="sm go" data-done="${esc(u.id)}" data-what="${kind}">Done today</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">No units here.</p>'}`;
+ ${R.length?`<table class="stack" id="xt"><thead><tr><th>Unit</th><th>Type</th><th>Last ${S?'safety':'PMB'}</th><th>Interval</th><th>Due date</th><th>Days left</th><th></th></tr></thead><tbody>${R.map(u=>`<tr class="click" data-u="${esc(u.id)}"><td><b>${esc(u.id)}</b> <span class="mini">${esc(u.make||'')} ${esc(u.year||'')}</span></td><td>${esc(u.type)}</td><td>${fd(pd(u[lK]))||'<span class="mini">—</span>'}</td><td class="mini">${esc(u[iK])}</td><td>${fd(u[xK])||'<span class="mini">—</span>'}</td><td>${dueTxt(u[dK])}</td><td>${canWrite?`<button type="button" class="sm go" data-done="${esc(u.id)}" data-what="${kind}">Mark done</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">No units here.</p>'}`;
 }
 const vSafety=U=>vDue(U,'safety'),vPmb=U=>vDue(U,'pmb');
+function vGrease(U){
+ U=U.filter(u=>u.cat==='Tractor'||u.cat==='Straight Truck'||u.cat==='Trailer');
+ const tot=U.length,recent=U.filter(u=>u.gDays!=null&&u.gDays<=30).length,never=U.filter(u=>u.gDays==null).length;
+ if(st.dCat)U=U.filter(u=>st.dCat==='trailers'?u.cat==='Trailer':u.cat!=='Trailer');
+ let R=U.filter(match);
+ R=st.mSort==='due'?[...R].sort((a,b)=>(b.gDays??1e6)-(a.gDays??1e6)):R;
+ exportRows=R.map(u=>({Unit:u.id,Type:u.type,'Last greased':u.greaseLast||'','Days since':u.gDays??'','Earlier dates':(u.greaseLog||[]).slice(1).join(', ')}));
+ return `<h2>Greasing</h2><p class="sub">${tot} trucks and trailers. ${recent} greased in the last 30 days, ${never} with no date yet. Press <b>Mark done</b> after greasing a unit.</p>
+ <div class="tools"><div class="seg">${[['','All units'],['trucks','Trucks'],['trailers','Trailers']].map(([k,l])=>`<button type="button" data-dcat="${k}" class="${(st.dCat||'')===k?'on':''}">${l}</button>`).join('')}</div><select id="mSort" aria-label="Sort"><option value="due" ${st.mSort==='due'?'selected':''}>Longest since greased first</option><option value="unit" ${st.mSort!=='due'?'selected':''}>Sort by unit</option></select><span class="count">${R.length} units</span></div>
+ ${R.length?`<table class="stack" id="xt"><thead><tr><th>Unit</th><th>Type</th><th>Last greased</th><th>Days since</th><th>Earlier</th><th></th></tr></thead><tbody>${R.map(u=>`<tr class="click" data-u="${esc(u.id)}"><td><b>${esc(u.id)}</b> <span class="mini">${esc(u.make||'')} ${esc(u.year||'')}</span></td><td>${esc(u.type)}</td><td>${fd(pd(u.greaseLast))||'<span class="mini">—</span>'}</td><td>${u.gDays==null?'<span class="mini">—</span>':`<span class="due">${u.gDays} days</span>`}</td><td class="mini">${esc((u.greaseLog||[]).slice(1,4).map(x=>fd(pd(x))).join(' · '))}</td><td>${canWrite?`<button type="button" class="sm go" data-done="${esc(u.id)}" data-what="grease">Mark done</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">No units here.</p>'}`;
+}
 
 function vCal(U){
  const key=st.calMode==='safety'?'sExp':'pExp';
@@ -442,7 +461,7 @@ function render(){
  if(!loaded){return}
  exportRows=[];
  const U=all();
- const v={overview:vOverview,repairs:vRepairs,safety:vSafety,pmb:vPmb,calendar:vCal,mechanics:vMech,units:vUnits,decals:vDecals,costs:vCosts}[st.view]||vOverview;
+ const v={overview:vOverview,repairs:vRepairs,safety:vSafety,pmb:vPmb,grease:vGrease,calendar:vCal,mechanics:vMech,units:vUnits,decals:vDecals,costs:vCosts}[st.view]||vOverview;
  main.innerHTML=U.length||st.view==='costs'?v(U):'<h2>No units yet</h2><p class="empty">Add a unit to get started.</p>';
  const rc=$('rCat');if(rc)rc.value=st.rCat;
  names();
@@ -473,7 +492,7 @@ main.addEventListener('click',e=>{
  else if(b.dataset.dcat!=null){st.dCat=b.dataset.dcat;render()}
  else if(b.dataset.hide){try{localStorage.setItem('fleet_hint_'+b.dataset.hide,'1')}catch(e){}b.closest('.hint').remove()}
  else if(b.dataset.fix){fixed(b.dataset.fix)}
- else if(b.dataset.done){doneToday(b.dataset.done,b.dataset.what)}
+ else if(b.dataset.done){openDone(b.dataset.done,b.dataset.what)}
  else if(b.dataset.m){st[b.dataset.kind==='pmb'?'pFilter':'sFilter']=b.dataset.m;render()}
  else if(b.dataset.c&&!b.dataset.t){st.calMode=b.dataset.c;render()}
  else if(b.dataset.addrow){const tb=tables.find(x=>x.id===b.dataset.addrow);saveTable(tb.id,[...(tb.rows||[]).map(r=>[...r]),tb.cols.map(()=>'')])}
@@ -499,7 +518,18 @@ $('undo').onclick=undoLast;
 function prevOf(u,changes){const p={};for(const k of Object.keys(changes)){if(k==='decal'){p.decal={};for(const d of Object.keys(changes.decal))p.decal[d]=u.decal?.[d]??false}else p[k]=u[k]??''}return p}
 async function change(id,changes,msg){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const prev=prevOf(u,changes);try{await write(u.id,changes);pushUndo(msg,()=>write(u.id,prev));toast(msg,1)}catch(e){}}
 function fixed(id){const u=units.find(x=>String(x.id)===String(id));if(!u)return;change(id,{flag:'N/A',status:'',priority:'',repairStart:'',issues:'',lastFixed:`${iso(today())}: ${u.issues||'repair'}`},`Unit ${id} marked fixed and back to active`)}
-function doneToday(id,w){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const c=w==='safety'?{safetyLast:iso(today()),...(u.safetyInt?{}:{safetyInt:'Annual'})}:{pmbLast:iso(today()),...(u.pmbInt?{}:{pmbInt:cat(u.type)==='Trailer'?'Annual':'6 Months'})};change(id,c,`Unit ${id}: ${w==='safety'?'safety':'PMB'} marked done today`)}
+const WN={safety:'Safety',pmb:'PMB',grease:'Greasing'};
+function doneOn(id,w,date){const u=units.find(x=>String(x.id)===String(id));if(!u)return;let c;
+ if(w==='safety')c={safetyLast:date,...(u.safetyInt?{}:{safetyInt:'Annual'})};
+ else if(w==='pmb')c={pmbLast:date,...(u.pmbInt?{}:{pmbInt:cat(u.type)==='Trailer'?'Annual':'6 Months'})};
+ else c={greaseLast:date,greaseLog:[date,...(u.greaseLog||[]).filter(x=>x!==date)].sort().reverse().slice(0,20)};
+ change(id,c,`Unit ${id}: ${WN[w]} done ${fd(pd(date))}`)}
+function openDone(id,w){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const dl=$('mdlg');
+ $('m_title').textContent=`${WN[w]} done · unit ${id}`;
+ const last=w==='safety'?u.safetyLast:w==='pmb'?u.pmbLast:u.greaseLast;
+ $('m_last').textContent=last?`Last recorded: ${fd(pd(last))}`:'No date recorded yet.';
+ const d=$('m_date');d.max=iso(today());d.value=iso(today());$('m_err').textContent='';
+ dl.dataset.id=id;dl.dataset.w=w;dl.showModal();setTimeout(()=>d.focus(),30)}
 function saveTable(id,rows,label){if(!db)return;const old=(tables.find(t=>t.id===id)?.rows||[]).map(r=>({c:[...r]}));q1('tables/'+id,()=>db.doc('tables/'+id).update({rows:rows.map(r=>({c:r}))})).then(()=>{const t=tables.find(t=>t.id===id);pushUndo(`${label||'Cost change'} in ${t?.title||id}`,()=>db.doc('tables/'+id).update({rows:old}))}).catch(fail)}
 
 /* ---------- drawer ---------- */
@@ -510,7 +540,7 @@ function listOpts(k,cur){return [...new Set([...LISTS[k],...units.map(x=>x[LKEY[
 function optsHTML(list,cur){return `<option value="">—</option>`+list.map(o=>`<option value="${esc(o)}" ${String(cur??'')===o?'selected':''}>${esc(o)}</option>`).join('')+`<option value="__new">+ Add new…</option>`}
 function fieldHTML([k,l,ty,opt],u){
  const v=getP(u,k),id='f_'+k.replace('.','_');
- if(ty==='calc'){const c=calc(u);return `<div class="calcbox" id="calcbox">Safety expires <b>${fd(c.sExp)||'—'}</b> (${dueTxt(c.sDays)}) · PMB due <b>${fd(c.pExp)||'—'}</b> (${dueTxt(c.pDays)})<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="sm go" data-today="safetyLast">Safety done today</button><button type="button" class="sm go" data-today="pmbLast">PMB done today</button></div></div>`}
+ if(ty==='calc'){const c=calc(u);return `<div class="calcbox" id="calcbox">Safety expires <b>${fd(c.sExp)||'—'}</b> (${dueTxt(c.sDays)}) · PMB due <b>${fd(c.pExp)||'—'}</b> (${dueTxt(c.pDays)})<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="sm go" data-today="safetyLast">Safety done today</button><button type="button" class="sm go" data-today="pmbLast">PMB done today</button><button type="button" class="sm go" data-today="greaseLast">Greased today</button></div></div>`}
  if(ty==='check')return `<label class="cb full"><input type="checkbox" class="ck" id="${id}" data-k="${k}" ${v?'checked':''}>${l}</label>`;
  const full=opt===1||ty==='area'?' full':'';
  let inp;
@@ -543,7 +573,7 @@ function dirty(){return document.body.classList.contains('open')&&JSON.stringify
 function tryClose(){if(dirty()){$('dmsg').innerHTML='You have unsaved changes. <button type="button" class="sm" id="ddiscard">Discard them</button>';$('ddiscard').onclick=closeD;$('ddiscard').focus();return}closeD()}
 function closeD(){document.body.classList.remove('open');$('drawer').setAttribute('aria-hidden','true');st.edit=null;orig=null}
 function readForm(){const o={};$('dbody').querySelectorAll('[data-k]').forEach(el=>o[el.dataset.k]=el.type==='checkbox'?el.checked:el.dataset.list&&el.value==='__new'?($(el.id+'_new')?.value||'').trim():el.value.trim());return o}
-$('dbody').addEventListener('click',e=>{const b=e.target.closest('[data-today]');if(!b)return;const el=$('f_'+b.dataset.today);el.value=iso(today());const ik=b.dataset.today==='safetyLast'?'f_safetyInt':'f_pmbInt';if(!$(ik).value)$(ik).value=b.dataset.today==='safetyLast'||cat($('f_type')?.value)==='Trailer'?'Annual':'6 Months';el.dispatchEvent(new Event('input',{bubbles:true}));$('dmsg').textContent='Date set to today. Press Save to keep it.'});
+$('dbody').addEventListener('click',e=>{const b=e.target.closest('[data-today]');if(!b)return;const el=$('f_'+b.dataset.today);el.value=iso(today());const ik=b.dataset.today==='safetyLast'?'f_safetyInt':'f_pmbInt';if(b.dataset.today!=='greaseLast'&&!$(ik).value)$(ik).value=b.dataset.today==='safetyLast'||cat($('f_type')?.value)==='Trailer'?'Annual':'6 Months';el.dispatchEvent(new Event('input',{bubbles:true}));$('dmsg').textContent='Date set to today. Press Save to keep it.'});
 $('dbody').addEventListener('input',e=>{if(/safety|pmb/.test(e.target.dataset.k||'')){const f=readForm();const box=$('calcbox');if(box){const tmp={safetyLast:f.safetyLast,safetyInt:f.safetyInt,pmbLast:f.pmbLast,pmbInt:f.pmbInt};box.outerHTML=fieldHTML(['_calc','','calc'],tmp)}}});
 $('dbody').addEventListener('submit',e=>e.preventDefault());
 $('dbody').addEventListener('change',e=>{const s=e.target;if(s.dataset?.list){const n=s.value==='__new';const x=$(s.id+'_new');x.hidden=!n;if(n)x.focus()}});
@@ -571,6 +601,7 @@ $('dsave').addEventListener('click',async()=>{
   }else{
    delete ch.id;
    if(!Object.keys(ch).length){closeD();return}
+   if(ch.greaseLast)ch.greaseLog=[ch.greaseLast,...(orig.greaseLog||[]).filter(x=>x!==ch.greaseLast)].sort().reverse().slice(0,20);
    const prev=prevOf(orig,ch),uid=orig.id;
    await write(uid,ch);
    pushUndo(`Unit ${uid} edits`,()=>write(uid,prev));toast(`Unit ${uid} saved`,1);
@@ -620,6 +651,8 @@ $('rform').addEventListener('submit',async e=>{
  try{await change(u.id,c,`Problem reported on unit ${u.id}`);rd.close()}finally{$('r_ok').disabled=false}
 });
 $('rep').onclick=()=>openReport();
+$('m_cancel').onclick=()=>$('mdlg').close();
+$('mform').addEventListener('submit',e=>{e.preventDefault();const dl=$('mdlg'),v=$('m_date').value;if(!v||!pd(v)){$('m_err').textContent='Pick a date.';return}if(v>iso(today())){$('m_err').textContent='That date is in the future.';return}dl.close();doneOn(dl.dataset.id,dl.dataset.w,v)});
 function curTheme(){return document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}
 function themeIcon(){const d=curTheme()==='dark';$('theme').textContent=d?'☀':'☾';$('theme').title=d?'Switch to light mode':'Switch to dark mode'}
 $('theme').onclick=()=>{const t=curTheme()==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('fleet_theme',t)}catch(e){}themeIcon()};
@@ -688,7 +721,7 @@ function lastBk(){let d='';try{d=localStorage.getItem('fleet_last_backup')||''}c
 function openBk(){pendingRestore=null;$('b_file').value='';$('b_sum').textContent='';$('b_err').textContent='';$('b_restore').hidden=true;lastBk();bd.showModal()}
 $('bk').onclick=$('bk2').onclick=openBk;$('b_close').onclick=()=>bd.close();
 $('b_json').onclick=()=>{dl(`fleet-backup-${iso(today())}.json`,JSON.stringify({app:'burnac-fleet',version:1,exportedAt:new Date().toISOString(),units,tables:tables.map(t=>({...t,rows:(t.rows||[]).map(r=>({c:r}))}))},null,1),'application/json');try{localStorage.setItem('fleet_last_backup',iso(today()))}catch(e){}lastBk();toast('Backup saved to your Downloads folder')};
-$('b_csv').onclick=()=>{const cols=['id','type','make','year','length','vin','plate','flag','location','issues','mechanic','status','priority','repairStart','repairNotes','lastFixed','safetyLast','safetyInt','pmbLast','pmbInt','reefer','reeferSerial','compSerial','compType','emissions','notes','updatedAt','updatedByName'];const q=v=>{v=v==null?'':typeof v==='object'?JSON.stringify(v):String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};dl(`fleet-units-${iso(today())}.csv`,'\ufeff'+[cols.join(','),...all().map(u=>cols.map(c=>q(u[c])).join(','))].join('\n'),'text/csv');toast('Spreadsheet saved to your Downloads folder')};
+$('b_csv').onclick=()=>{const cols=['id','type','make','year','length','vin','plate','flag','location','issues','mechanic','status','priority','repairStart','repairNotes','lastFixed','safetyLast','safetyInt','pmbLast','pmbInt','greaseLast','reefer','reeferSerial','compSerial','compType','emissions','notes','updatedAt','updatedByName'];const q=v=>{v=v==null?'':typeof v==='object'?JSON.stringify(v):String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};dl(`fleet-units-${iso(today())}.csv`,'\ufeff'+[cols.join(','),...all().map(u=>cols.map(c=>q(u[c])).join(','))].join('\n'),'text/csv');toast('Spreadsheet saved to your Downloads folder')};
 $('b_file').addEventListener('change',async()=>{
  $('b_err').textContent='';$('b_sum').textContent='';$('b_restore').hidden=true;pendingRestore=null;
  const f=$('b_file').files[0];if(!f)return;
