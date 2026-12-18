@@ -291,7 +291,7 @@ const FIELDS=[
 
 let db=null,user=null,me=null,canWrite=true;
 let units=[],tables=[],loaded=false,tLoaded=false;
-const st={mSort:'due',sFilter:'all',pFilter:'all',view:'overview',q:'',rFlag:'open',rCat:'',mFilter:'all',calMode:'safety',edit:null,isNew:false};
+const st={dCat:'',mSort:'due',sFilter:'all',pFilter:'all',view:'overview',q:'',rFlag:'open',rCat:'',mFilter:'all',calMode:'safety',edit:null,isNew:false};
 const main=$('main');
 
 /* ---------- dates ---------- */
@@ -366,6 +366,8 @@ function upd(u){if(!u.updatedAt)return '';const d=new Date(u.updatedAt);return e
 function vDue(U,kind){
  const S=kind==='safety',dK=S?'sDays':'pDays',xK=S?'sExp':'pExp',lK=S?'safetyLast':'pmbLast',iK=S?'safetyInt':'pmbInt',name=S?'Safety':'PMB',fK=S?'sFilter':'pFilter';
  const has=u=>u[lK]||u[iK];
+ const inCat=u=>!st.dCat||(st.dCat==='trailers'?u.cat==='Trailer':u.cat!=='Trailer');
+ U=U.filter(inCat);
  let R=U.filter(match);
  const f=st[fK];
  if(f==='missing')R=R.filter(u=>!u[xK]);else R=R.filter(has);
@@ -374,9 +376,9 @@ function vDue(U,kind){
  if(st.mSort==='due')R=[...R].sort((a,b)=>(a[dK]??1e6)-(b[dK]??1e6));
  const tracked=U.filter(has),over=tracked.filter(u=>u[dK]!=null&&u[dK]<0).length,soon=tracked.filter(u=>u[dK]!=null&&u[dK]>=0&&u[dK]<=30).length,miss=U.filter(u=>!u[xK]).length;
  exportRows=R.map(u=>({Unit:u.id,Type:u.type,Make:u.make,Year:u.year,[`Last ${name}`]:u[lK]||'',Interval:u[iK]||'',[`${name} due`]:iso(u[xK]),'Days left':u[dK]??''}));
- return `<h2>${S?'Safety inspections':'PMB (preventive maintenance)'}</h2><p class="sub">${tracked.length} units tracked. The due date is the last ${S?'safety':'PMB'} plus its interval${S?' (usually a year)':' (usually 6 months)'}.</p>
+ return `<h2>${S?'Safety inspections':'PMB (preventive maintenance)'}</h2><p class="sub">${tracked.length} units tracked. The due date is the last ${S?'safety':'PMB'} plus its interval${S?' (usually a year)':st.dCat==='trailers'?' (a year for trailers)':st.dCat==='trucks'?' (6 months for trucks)':' (6 months for trucks, a year for trailers)'}.</p>
  <div class="sumrow">${[['all','ok','All tracked',tracked.length],['over','oos','Overdue',over],['soon','min','Due in 30 days',soon],['missing','sto','No date',miss]].map(([k,c,l,n])=>`<button type="button" class="chip k-${c}${f===k?' on':''}" data-m="${k}" data-kind="${kind}">${l} ${n}</button>`).join('')}</div>
- <div class="tools"><select id="mSort" aria-label="Sort"><option value="due" ${st.mSort==='due'?'selected':''}>Soonest due first</option><option value="unit" ${st.mSort!=='due'?'selected':''}>Sort by unit</option></select><span class="count">${R.length} units</span></div>
+ <div class="tools"><div class="seg" id="dSeg">${[['','All units'],['trucks','Trucks'],['trailers','Trailers']].map(([k,l])=>`<button type="button" data-dcat="${k}" class="${(st.dCat||'')===k?'on':''}">${l}</button>`).join('')}</div><select id="mSort" aria-label="Sort"><option value="due" ${st.mSort==='due'?'selected':''}>Soonest due first</option><option value="unit" ${st.mSort!=='due'?'selected':''}>Sort by unit</option></select><span class="count">${R.length} units</span></div>
  ${R.length?`<table class="stack" id="xt"><thead><tr><th>Unit</th><th>Type</th><th>Last ${S?'safety':'PMB'}</th><th>Interval</th><th>Due date</th><th>Days left</th><th></th></tr></thead><tbody>${R.map(u=>`<tr class="click" data-u="${esc(u.id)}"><td><b>${esc(u.id)}</b> <span class="mini">${esc(u.make||'')} ${esc(u.year||'')}</span></td><td>${esc(u.type)}</td><td>${fd(pd(u[lK]))||'<span class="mini">—</span>'}</td><td class="mini">${esc(u[iK])}</td><td>${fd(u[xK])||'<span class="mini">—</span>'}</td><td>${dueTxt(u[dK])}</td><td>${canWrite?`<button type="button" class="sm go" data-done="${esc(u.id)}" data-what="${kind}">Done today</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">No units here.</p>'}`;
 }
 const vSafety=U=>vDue(U,'safety'),vPmb=U=>vDue(U,'pmb');
@@ -465,9 +467,10 @@ main.addEventListener('change',e=>{
 });
 main.addEventListener('click',e=>{
  if(e.target.closest('select'))return;
- const b=e.target.closest('[data-go],[data-rf],[data-fix],[data-done],[data-hide],[data-m],[data-c],[data-addrow],[data-delrow],[data-u]');if(!b)return;
+ const b=e.target.closest('[data-dcat],[data-go],[data-rf],[data-fix],[data-done],[data-hide],[data-m],[data-c],[data-addrow],[data-delrow],[data-u]');if(!b)return;
  if(b.dataset.go!=null){const[v,f]=b.dataset.go.split(':');if(v==='repairs'){st.rFlag=f??'open';st.rCat=''}if(v==='safety')st.sFilter=f||'all';if(v==='pmb')st.pFilter=f||'all';location.hash=v}
  else if(b.dataset.rf!=null){st.rFlag=b.dataset.rf;render()}
+ else if(b.dataset.dcat!=null){st.dCat=b.dataset.dcat;render()}
  else if(b.dataset.hide){try{localStorage.setItem('fleet_hint_'+b.dataset.hide,'1')}catch(e){}b.closest('.hint').remove()}
  else if(b.dataset.fix){fixed(b.dataset.fix)}
  else if(b.dataset.done){doneToday(b.dataset.done,b.dataset.what)}
@@ -496,7 +499,7 @@ $('undo').onclick=undoLast;
 function prevOf(u,changes){const p={};for(const k of Object.keys(changes)){if(k==='decal'){p.decal={};for(const d of Object.keys(changes.decal))p.decal[d]=u.decal?.[d]??false}else p[k]=u[k]??''}return p}
 async function change(id,changes,msg){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const prev=prevOf(u,changes);try{await write(u.id,changes);pushUndo(msg,()=>write(u.id,prev));toast(msg,1)}catch(e){}}
 function fixed(id){const u=units.find(x=>String(x.id)===String(id));if(!u)return;change(id,{flag:'N/A',status:'',priority:'',repairStart:'',issues:'',lastFixed:`${iso(today())}: ${u.issues||'repair'}`},`Unit ${id} marked fixed and back to active`)}
-function doneToday(id,w){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const c=w==='safety'?{safetyLast:iso(today()),...(u.safetyInt?{}:{safetyInt:'Annual'})}:{pmbLast:iso(today()),...(u.pmbInt?{}:{pmbInt:'6 Months'})};change(id,c,`Unit ${id}: ${w==='safety'?'safety':'PMB'} marked done today`)}
+function doneToday(id,w){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const c=w==='safety'?{safetyLast:iso(today()),...(u.safetyInt?{}:{safetyInt:'Annual'})}:{pmbLast:iso(today()),...(u.pmbInt?{}:{pmbInt:cat(u.type)==='Trailer'?'Annual':'6 Months'})};change(id,c,`Unit ${id}: ${w==='safety'?'safety':'PMB'} marked done today`)}
 function saveTable(id,rows,label){if(!db)return;const old=(tables.find(t=>t.id===id)?.rows||[]).map(r=>({c:[...r]}));q1('tables/'+id,()=>db.doc('tables/'+id).update({rows:rows.map(r=>({c:r}))})).then(()=>{const t=tables.find(t=>t.id===id);pushUndo(`${label||'Cost change'} in ${t?.title||id}`,()=>db.doc('tables/'+id).update({rows:old}))}).catch(fail)}
 
 /* ---------- drawer ---------- */
@@ -519,7 +522,7 @@ function fieldHTML([k,l,ty,opt],u){
 }
 function openUnit(id,draft){
  const isNew=id==null;st.isNew=isNew;
- const u=isNew?{flag:'N/A',safetyInt:'Annual',pmbInt:'6 Months'}:units.find(x=>String(x.id)===String(id));
+ const u=isNew?{flag:'N/A',safetyInt:'Annual',pmbInt:''}:units.find(x=>String(x.id)===String(id));
  if(!u)return;
  orig=u;st.edit=isNew?'':String(u.id);
  $('dtitle').textContent=isNew?'New unit':'Unit '+u.id;
@@ -540,7 +543,7 @@ function dirty(){return document.body.classList.contains('open')&&JSON.stringify
 function tryClose(){if(dirty()){$('dmsg').innerHTML='You have unsaved changes. <button type="button" class="sm" id="ddiscard">Discard them</button>';$('ddiscard').onclick=closeD;$('ddiscard').focus();return}closeD()}
 function closeD(){document.body.classList.remove('open');$('drawer').setAttribute('aria-hidden','true');st.edit=null;orig=null}
 function readForm(){const o={};$('dbody').querySelectorAll('[data-k]').forEach(el=>o[el.dataset.k]=el.type==='checkbox'?el.checked:el.dataset.list&&el.value==='__new'?($(el.id+'_new')?.value||'').trim():el.value.trim());return o}
-$('dbody').addEventListener('click',e=>{const b=e.target.closest('[data-today]');if(!b)return;const el=$('f_'+b.dataset.today);el.value=iso(today());const ik=b.dataset.today==='safetyLast'?'f_safetyInt':'f_pmbInt';if(!$(ik).value)$(ik).value=b.dataset.today==='safetyLast'?'Annual':'6 Months';el.dispatchEvent(new Event('input',{bubbles:true}));$('dmsg').textContent='Date set to today. Press Save to keep it.'});
+$('dbody').addEventListener('click',e=>{const b=e.target.closest('[data-today]');if(!b)return;const el=$('f_'+b.dataset.today);el.value=iso(today());const ik=b.dataset.today==='safetyLast'?'f_safetyInt':'f_pmbInt';if(!$(ik).value)$(ik).value=b.dataset.today==='safetyLast'||cat($('f_type')?.value)==='Trailer'?'Annual':'6 Months';el.dispatchEvent(new Event('input',{bubbles:true}));$('dmsg').textContent='Date set to today. Press Save to keep it.'});
 $('dbody').addEventListener('input',e=>{if(/safety|pmb/.test(e.target.dataset.k||'')){const f=readForm();const box=$('calcbox');if(box){const tmp={safetyLast:f.safetyLast,safetyInt:f.safetyInt,pmbLast:f.pmbLast,pmbInt:f.pmbInt};box.outerHTML=fieldHTML(['_calc','','calc'],tmp)}}});
 $('dbody').addEventListener('submit',e=>e.preventDefault());
 $('dbody').addEventListener('change',e=>{const s=e.target;if(s.dataset?.list){const n=s.value==='__new';const x=$(s.id+'_new');x.hidden=!n;if(n)x.focus()}});
@@ -562,7 +565,7 @@ $('dsave').addEventListener('click',async()=>{
    const id=f.id.replace(/[^\w.\-~:@+]/g,'');
    if(!id){msg.textContent='Enter a unit number.';return}
    if(units.some(u=>String(u.id)===id)){msg.textContent='Unit '+id+' already exists.';return}
-   delete ch.id;const max=Math.max(0,...units.map(u=>u.order||0));
+   delete ch.id;if(!ch.pmbInt)ch.pmbInt=cat(f.type)==='Trailer'?'Annual':'6 Months';const max=Math.max(0,...units.map(u=>u.order||0));
    await q1('units/'+id,()=>db.doc('units/'+id).set({id,...ch,order:max+1,...stamp()}));
    pushUndo(`Adding unit ${id}`,()=>db.doc('units/'+id).delete());toast(`Unit ${id} added`,1);
   }else{
