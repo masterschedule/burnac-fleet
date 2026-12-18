@@ -292,13 +292,13 @@ const FIELDS=[
  ['Unit',[['id','Unit #','text'],['type','Asset type','list','types'],['make','Make','list','makes'],['year','Year','number'],['length','Length (ft)','number'],['plate','Licence #','text'],['vin','VIN','text',1],['notes','Notes','area',1]]],
  ['Repair',[['flag','Repair flag','select',FLAGS],['location','Shop / yard','list','locations'],['issues','Issues','area',1],['mechanic','Mechanic','list','mechanics'],['status','Repair status','select',['','In Progress','Waiting for Parts','Completed']],['priority','Priority','select',['','High','Low']],['repairStart','Repair start','date'],['repairNotes','Repair notes','text',1]]],
  ['Safety, PMB & grease',[['safetyLast','Last safety','date'],['safetyInt','Safety interval','select',['','Annual','6 Months']],['pmbLast','Last PMB','date'],['pmbInt','PMB interval','select',['','Annual','6 Months']],['greaseLast','Last greased','date'],['_calc','','calc']]],
- ['Reefer',[['reefer','Reefer model','text'],['reeferSerial','Reefer serial','text'],['compSerial','Compressor serial','text'],['compType','Compressor type','text']]],
+ ['Reefer',[['reeferPmbLast','Last reefer PMB','date'],['reefer','Reefer model','text'],['reeferSerial','Reefer serial','text'],['compSerial','Compressor serial','text'],['compType','Compressor type','text']]],
  ['Tracking',[['emissions','On emissions list','check'],['decal.alum','Decal: aluminum polish','check'],['decal.paint','Decal: paint polish','check'],['decal.arteest','Decal: Arteest','check']]]
 ];
 
 let db=null,user=null,me=null,canWrite=true;
 let units=[],tables=[],loaded=false,tLoaded=false;
-const st={dCat:'',mSort:'due',sFilter:'all',pFilter:'all',view:'overview',q:'',rFlag:'open',rCat:'',mFilter:'all',calMode:'safety',edit:null,isNew:false};
+const st={pmMode:'unit',dCat:'',mSort:'due',sFilter:'all',pFilter:'all',view:'overview',q:'',rFlag:'open',rCat:'',mFilter:'all',calMode:'safety',edit:null,isNew:false};
 const main=$('main');
 
 /* ---------- dates ---------- */
@@ -314,8 +314,8 @@ function cat(t){t=(t||'').toLowerCase();if(t.startsWith('trailer'))return 'Trail
 function calc(u){
  const sE=edate(u.safetyLast,mo(u.safetyInt)),pE=edate(u.pmbLast,mo(u.pmbInt));
  const rs=pd(u.repairStart);
- const gl=pd(u.greaseLast);
- return {...u,gDays:gl?Math.round((today()-gl)/864e5):null,flag:u.flag||'N/A',cat:cat(u.type),sExp:sE,sDays:dd(sE),pExp:pE,pDays:dd(pE),down:rs?Math.round((today()-rs)/864e5):null};
+ const gl=pd(u.greaseLast),rl=pd(u.reeferPmbLast);
+ return {...u,gDays:gl?Math.round((today()-gl)/864e5):null,rDays:rl?Math.round((today()-rl)/864e5):null,flag:u.flag||'N/A',cat:cat(u.type),sExp:sE,sDays:dd(sE),pExp:pE,pDays:dd(pE),down:rs?Math.round((today()-rs)/864e5):null};
 }
 const chip=f=>`<span class="chip k-${FLAGK[f]||'ok'}">${esc(FLAGLBL[f]||f)}</span>`;
 const ulink=(id,extra='')=>`<button type="button" class="ulink" data-u="${esc(id)}">${esc(id)}${extra}</button>`;
@@ -384,23 +384,28 @@ function vDue(U,kind){
  if(st.mSort==='due')R=[...R].sort((a,b)=>(a[dK]??1e6)-(b[dK]??1e6));
  const tracked=U.filter(has),over=tracked.filter(u=>u[dK]!=null&&u[dK]<0).length,soon=tracked.filter(u=>u[dK]!=null&&u[dK]>=0&&u[dK]<=30).length,miss=U.filter(u=>!u[xK]).length;
  exportRows=R.map(u=>({Unit:u.id,Type:u.type,Make:u.make,Year:u.year,[`Last ${name}`]:u[lK]||'',Interval:u[iK]||'',[`${name} due`]:iso(u[xK]),'Days left':u[dK]??''}));
- return `<h2>${S?'Safety inspections':'PMB (preventive maintenance)'}</h2><p class="sub">${tracked.length} units tracked. The due date is the last ${S?'safety':'PMB'} plus its interval${S?' (usually a year)':st.dCat==='trailers'?' (a year for trailers)':st.dCat==='trucks'?' (6 months for trucks)':' (6 months for trucks, a year for trailers)'}.</p>
+ return `<h2>${S?'Safety inspections':'PMB (preventive maintenance)'}</h2>${S?'':pmSeg()}<p class="sub">${tracked.length} units tracked. The due date is the last ${S?'safety':'PMB'} plus its interval${S?' (usually a year)':st.dCat==='trailers'?' (a year for trailers)':st.dCat==='trucks'?' (6 months for trucks)':' (6 months for trucks, a year for trailers)'}.</p>
  <div class="sumrow">${[['all','ok','All tracked',tracked.length],['over','oos','Overdue',over],['soon','min','Due in 30 days',soon],['missing','sto','No date',miss]].map(([k,c,l,n])=>`<button type="button" class="chip k-${c}${f===k?' on':''}" data-m="${k}" data-kind="${kind}">${l} ${n}</button>`).join('')}</div>
  <div class="tools"><div class="seg" id="dSeg">${[['','All units'],['trucks','Trucks'],['trailers','Trailers']].map(([k,l])=>`<button type="button" data-dcat="${k}" class="${(st.dCat||'')===k?'on':''}">${l}</button>`).join('')}</div><select id="mSort" aria-label="Sort"><option value="due" ${st.mSort==='due'?'selected':''}>Soonest due first</option><option value="unit" ${st.mSort!=='due'?'selected':''}>Sort by unit</option></select><span class="count">${R.length} units</span></div>
  ${R.length?`<table class="stack" id="xt"><thead><tr><th>Unit</th><th>Type</th><th>Last ${S?'safety':'PMB'}</th><th>Interval</th><th>Due date</th><th>Days left</th><th></th></tr></thead><tbody>${R.map(u=>`<tr class="click" data-u="${esc(u.id)}"><td><b>${esc(u.id)}</b> <span class="mini">${esc(u.make||'')} ${esc(u.year||'')}</span></td><td>${esc(u.type)}</td><td>${fd(pd(u[lK]))||'<span class="mini">—</span>'}</td><td class="mini">${esc(u[iK])}</td><td>${fd(u[xK])||'<span class="mini">—</span>'}</td><td>${dueTxt(u[dK])}</td><td>${canWrite?`<button type="button" class="sm go" data-done="${esc(u.id)}" data-what="${kind}">Mark done</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">No units here.</p>'}`;
 }
-const vSafety=U=>vDue(U,'safety'),vPmb=U=>vDue(U,'pmb');
-function vGrease(U){
- U=U.filter(u=>u.cat==='Tractor'||u.cat==='Straight Truck'||u.cat==='Trailer');
- const tot=U.length,recent=U.filter(u=>u.gDays!=null&&u.gDays<=30).length,never=U.filter(u=>u.gDays==null).length;
+const vSafety=U=>vDue(U,'safety'),vPmb=U=>st.pmMode==='reefer'?vRecord(U,'reefer'):vDue(U,'pmb');
+const REC={
+ grease:{key:'greaseLast',log:'greaseLog',dk:'gDays',title:'Greasing',who:'trucks and trailers',cats:['Tractor','Straight Truck','Trailer'],verb:'greased',label:'Last greased'},
+ reefer:{key:'reeferPmbLast',log:'reeferPmbLog',dk:'rDays',title:'Reefer PMB',who:'straight trucks and trailers',cats:['Straight Truck','Trailer'],verb:'with a reefer PMB',label:'Last reefer PMB'}};
+function pmSeg(){return `<div class="seg" style="margin-bottom:14px">${[['unit','Unit PMB'],['reefer','Reefer PMB']].map(([k,l])=>`<button type="button" data-pm="${k}" class="${(st.pmMode||'unit')===k?'on':''}">${l}</button>`).join('')}</div>`}
+function vRecord(U,w){
+ const c=REC[w];U=U.filter(u=>c.cats.includes(u.cat));
+ const tot=U.length,recent=U.filter(u=>u[c.dk]!=null&&u[c.dk]<=30).length,never=U.filter(u=>u[c.dk]==null).length;
  if(st.dCat)U=U.filter(u=>st.dCat==='trailers'?u.cat==='Trailer':u.cat!=='Trailer');
  let R=U.filter(match);
- R=st.mSort==='due'?[...R].sort((a,b)=>(b.gDays??1e6)-(a.gDays??1e6)):R;
- exportRows=R.map(u=>({Unit:u.id,Type:u.type,'Last greased':u.greaseLast||'','Days since':u.gDays??'','Earlier dates':(u.greaseLog||[]).slice(1).join(', ')}));
- return `<h2>Greasing</h2><p class="sub">${tot} trucks and trailers. ${recent} greased in the last 30 days, ${never} with no date yet. Press <b>Mark done</b> after greasing a unit.</p>
- <div class="tools"><div class="seg">${[['','All units'],['trucks','Trucks'],['trailers','Trailers']].map(([k,l])=>`<button type="button" data-dcat="${k}" class="${(st.dCat||'')===k?'on':''}">${l}</button>`).join('')}</div><select id="mSort" aria-label="Sort"><option value="due" ${st.mSort==='due'?'selected':''}>Longest since greased first</option><option value="unit" ${st.mSort!=='due'?'selected':''}>Sort by unit</option></select><span class="count">${R.length} units</span></div>
- ${R.length?`<table class="stack" id="xt"><thead><tr><th>Unit</th><th>Type</th><th>Last greased</th><th>Days since</th><th>Earlier</th><th></th></tr></thead><tbody>${R.map(u=>`<tr class="click" data-u="${esc(u.id)}"><td><b>${esc(u.id)}</b> <span class="mini">${esc(u.make||'')} ${esc(u.year||'')}</span></td><td>${esc(u.type)}</td><td>${fd(pd(u.greaseLast))||'<span class="mini">—</span>'}</td><td>${u.gDays==null?'<span class="mini">—</span>':`<span class="due">${u.gDays} days</span>`}</td><td class="mini">${esc((u.greaseLog||[]).slice(1,4).map(x=>fd(pd(x))).join(' · '))}</td><td>${canWrite?`<button type="button" class="sm go" data-done="${esc(u.id)}" data-what="grease">Mark done</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">No units here.</p>'}`;
+ if(st.mSort==='due')R=[...R].sort((a,b)=>(b[c.dk]??1e6)-(a[c.dk]??1e6));
+ exportRows=R.map(u=>({Unit:u.id,Type:u.type,...(w==='reefer'?{Reefer:u.reefer||''}:{}),[c.label]:u[c.key]||'','Days since':u[c.dk]??'','Earlier dates':(u[c.log]||[]).slice(1).join(', ')}));
+ return `${w==='reefer'?`<h2>PMB (preventive maintenance)</h2>${pmSeg()}`:`<h2>${c.title}</h2>`}<p class="sub">${tot} ${c.who}. ${recent} done in the last 30 days, ${never} with no date yet. No due dates: press <b>Mark done</b> each time it's done.</p>
+ <div class="tools"><div class="seg">${[['','All units'],['trucks',w==='reefer'?'Straight trucks':'Trucks'],['trailers','Trailers']].map(([k,l])=>`<button type="button" data-dcat="${k}" class="${(st.dCat||'')===k?'on':''}">${l}</button>`).join('')}</div><select id="mSort" aria-label="Sort"><option value="due" ${st.mSort==='due'?'selected':''}>Longest since done first</option><option value="unit" ${st.mSort!=='due'?'selected':''}>Sort by unit</option></select><span class="count">${R.length} units</span></div>
+ ${R.length?`<table class="stack" id="xt"><thead><tr><th>Unit</th><th>Type</th>${w==='reefer'?'<th>Reefer</th>':''}<th>${c.label}</th><th>Days since</th><th>Earlier</th><th></th></tr></thead><tbody>${R.map(u=>`<tr class="click" data-u="${esc(u.id)}"><td><b>${esc(u.id)}</b> <span class="mini">${esc(u.make||'')} ${esc(u.year||'')}</span></td><td>${esc(u.type)}</td>${w==='reefer'?`<td class="mini">${esc(u.reefer||'')}</td>`:''}<td>${fd(pd(u[c.key]))||'<span class="mini">—</span>'}</td><td>${u[c.dk]==null?'<span class="mini">—</span>':`<span class="due">${u[c.dk]} days</span>`}</td><td class="mini">${esc((u[c.log]||[]).slice(1,4).map(x=>fd(pd(x))).join(' · '))}</td><td>${canWrite?`<button type="button" class="sm go" data-done="${esc(u.id)}" data-what="${w}">Mark done</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">No units here.</p>'}`;
 }
+const vGrease=U=>vRecord(U,'grease');
 
 function vCal(U){
  const key=st.calMode==='safety'?'sExp':'pExp';
@@ -486,10 +491,11 @@ main.addEventListener('change',e=>{
 });
 main.addEventListener('click',e=>{
  if(e.target.closest('select'))return;
- const b=e.target.closest('[data-dcat],[data-go],[data-rf],[data-fix],[data-done],[data-hide],[data-m],[data-c],[data-addrow],[data-delrow],[data-u]');if(!b)return;
+ const b=e.target.closest('[data-pm],[data-dcat],[data-go],[data-rf],[data-fix],[data-done],[data-hide],[data-m],[data-c],[data-addrow],[data-delrow],[data-u]');if(!b)return;
  if(b.dataset.go!=null){const[v,f]=b.dataset.go.split(':');if(v==='repairs'){st.rFlag=f??'open';st.rCat=''}if(v==='safety')st.sFilter=f||'all';if(v==='pmb')st.pFilter=f||'all';location.hash=v}
  else if(b.dataset.rf!=null){st.rFlag=b.dataset.rf;render()}
  else if(b.dataset.dcat!=null){st.dCat=b.dataset.dcat;render()}
+ else if(b.dataset.pm){st.pmMode=b.dataset.pm;render()}
  else if(b.dataset.hide){try{localStorage.setItem('fleet_hint_'+b.dataset.hide,'1')}catch(e){}b.closest('.hint').remove()}
  else if(b.dataset.fix){fixed(b.dataset.fix)}
  else if(b.dataset.done){openDone(b.dataset.done,b.dataset.what)}
@@ -518,15 +524,15 @@ $('undo').onclick=undoLast;
 function prevOf(u,changes){const p={};for(const k of Object.keys(changes)){if(k==='decal'){p.decal={};for(const d of Object.keys(changes.decal))p.decal[d]=u.decal?.[d]??false}else p[k]=u[k]??''}return p}
 async function change(id,changes,msg){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const prev=prevOf(u,changes);try{await write(u.id,changes);pushUndo(msg,()=>write(u.id,prev));toast(msg,1)}catch(e){}}
 function fixed(id){const u=units.find(x=>String(x.id)===String(id));if(!u)return;change(id,{flag:'N/A',status:'',priority:'',repairStart:'',issues:'',lastFixed:`${iso(today())}: ${u.issues||'repair'}`},`Unit ${id} marked fixed and back to active`)}
-const WN={safety:'Safety',pmb:'PMB',grease:'Greasing'};
+const WN={safety:'Safety',pmb:'PMB',grease:'Greasing',reefer:'Reefer PMB'};
 function doneOn(id,w,date){const u=units.find(x=>String(x.id)===String(id));if(!u)return;let c;
  if(w==='safety')c={safetyLast:date,...(u.safetyInt?{}:{safetyInt:'Annual'})};
  else if(w==='pmb')c={pmbLast:date,...(u.pmbInt?{}:{pmbInt:cat(u.type)==='Trailer'?'Annual':'6 Months'})};
- else c={greaseLast:date,greaseLog:[date,...(u.greaseLog||[]).filter(x=>x!==date)].sort().reverse().slice(0,20)};
+ else{const r=REC[w];c={[r.key]:date,[r.log]:[date,...(u[r.log]||[]).filter(x=>x!==date)].sort().reverse().slice(0,20)}}
  change(id,c,`Unit ${id}: ${WN[w]} done ${fd(pd(date))}`)}
 function openDone(id,w){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const dl=$('mdlg');
  $('m_title').textContent=`${WN[w]} done · unit ${id}`;
- const last=w==='safety'?u.safetyLast:w==='pmb'?u.pmbLast:u.greaseLast;
+ const last=w==='safety'?u.safetyLast:w==='pmb'?u.pmbLast:u[REC[w].key];
  $('m_last').textContent=last?`Last recorded: ${fd(pd(last))}`:'No date recorded yet.';
  const d=$('m_date');d.max=iso(today());d.value=iso(today());$('m_err').textContent='';
  dl.dataset.id=id;dl.dataset.w=w;dl.showModal();setTimeout(()=>d.focus(),30)}
@@ -601,6 +607,7 @@ $('dsave').addEventListener('click',async()=>{
   }else{
    delete ch.id;
    if(!Object.keys(ch).length){closeD();return}
+   if(ch.reeferPmbLast)ch.reeferPmbLog=[ch.reeferPmbLast,...(orig.reeferPmbLog||[]).filter(x=>x!==ch.reeferPmbLast)].sort().reverse().slice(0,20);
    if(ch.greaseLast)ch.greaseLog=[ch.greaseLast,...(orig.greaseLog||[]).filter(x=>x!==ch.greaseLast)].sort().reverse().slice(0,20);
    const prev=prevOf(orig,ch),uid=orig.id;
    await write(uid,ch);
@@ -721,7 +728,7 @@ function lastBk(){let d='';try{d=localStorage.getItem('fleet_last_backup')||''}c
 function openBk(){pendingRestore=null;$('b_file').value='';$('b_sum').textContent='';$('b_err').textContent='';$('b_restore').hidden=true;lastBk();bd.showModal()}
 $('bk').onclick=$('bk2').onclick=openBk;$('b_close').onclick=()=>bd.close();
 $('b_json').onclick=()=>{dl(`fleet-backup-${iso(today())}.json`,JSON.stringify({app:'burnac-fleet',version:1,exportedAt:new Date().toISOString(),units,tables:tables.map(t=>({...t,rows:(t.rows||[]).map(r=>({c:r}))}))},null,1),'application/json');try{localStorage.setItem('fleet_last_backup',iso(today()))}catch(e){}lastBk();toast('Backup saved to your Downloads folder')};
-$('b_csv').onclick=()=>{const cols=['id','type','make','year','length','vin','plate','flag','location','issues','mechanic','status','priority','repairStart','repairNotes','lastFixed','safetyLast','safetyInt','pmbLast','pmbInt','greaseLast','reefer','reeferSerial','compSerial','compType','emissions','notes','updatedAt','updatedByName'];const q=v=>{v=v==null?'':typeof v==='object'?JSON.stringify(v):String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};dl(`fleet-units-${iso(today())}.csv`,'\ufeff'+[cols.join(','),...all().map(u=>cols.map(c=>q(u[c])).join(','))].join('\n'),'text/csv');toast('Spreadsheet saved to your Downloads folder')};
+$('b_csv').onclick=()=>{const cols=['id','type','make','year','length','vin','plate','flag','location','issues','mechanic','status','priority','repairStart','repairNotes','lastFixed','safetyLast','safetyInt','pmbLast','pmbInt','greaseLast','reeferPmbLast','reefer','reeferSerial','compSerial','compType','emissions','notes','updatedAt','updatedByName'];const q=v=>{v=v==null?'':typeof v==='object'?JSON.stringify(v):String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};dl(`fleet-units-${iso(today())}.csv`,'\ufeff'+[cols.join(','),...all().map(u=>cols.map(c=>q(u[c])).join(','))].join('\n'),'text/csv');toast('Spreadsheet saved to your Downloads folder')};
 $('b_file').addEventListener('change',async()=>{
  $('b_err').textContent='';$('b_sum').textContent='';$('b_restore').hidden=true;pendingRestore=null;
  const f=$('b_file').files[0];if(!f)return;
