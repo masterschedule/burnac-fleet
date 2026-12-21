@@ -107,6 +107,7 @@ button.chip{border:2px solid transparent;cursor:pointer}button.chip.on{border-co
 #rdlg .row{display:flex;gap:8px;justify-content:flex-end}
 #rdlg .err{color:var(--acc);font-size:14px;min-height:1em}
 #rdlg .who{font-size:14px;color:var(--mute);margin-top:-6px}
+#mvdlg{border:0;border-radius:12px;padding:0;width:min(380px,calc(100% - 24px));background:var(--bg);color:var(--ink)}#mvdlg::backdrop{background:rgba(0,0,0,.45)}#mvdlg form{padding:20px;display:grid;gap:12px}#mvdlg h2{font-size:28px;margin:0}#mvdlg label{display:grid;gap:6px;font-size:14px;color:var(--mute);font-weight:500}#mvdlg select{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:9px 10px;font-size:16px;min-height:44px}#mvdlg .who{font-size:14px;color:var(--mute);margin:-6px 0 0}#mvdlg .row{display:flex;gap:8px;justify-content:flex-end}
 #mdlg{border:0;border-radius:12px;padding:0;width:min(380px,calc(100% - 24px));background:var(--bg);color:var(--ink)}#mdlg::backdrop{background:rgba(0,0,0,.45)}#mdlg form{padding:20px;display:grid;gap:12px}#mdlg h2{font-size:28px;margin:0}#mdlg label{display:grid;gap:6px;font-size:14px;color:var(--mute);font-weight:500}#mdlg input{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:9px 10px;font-size:16px;min-height:44px}#mdlg .who{font-size:14px;color:var(--mute);margin:-6px 0 0}#mdlg .err{color:var(--acc);font-size:14px}#mdlg .row{display:flex;gap:8px;justify-content:flex-end}
 #bdlg{border:0;border-radius:12px;padding:0;width:min(480px,calc(100% - 24px));background:var(--bg);color:var(--ink)}
 #bdlg::backdrop{background:rgba(0,0,0,.45)}
@@ -170,13 +171,19 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .empty{color:var(--mute);padding:20px 0}
 .mini{color:var(--mute);font-size:13px}
 .sumrow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-.cal{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(130px,1fr);gap:10px;overflow-x:auto;padding-bottom:8px}
+.cal{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(155px,1fr);gap:10px;overflow-x:auto;padding-bottom:8px}
 .col{border-top:4px solid var(--ink);background:var(--soft);padding:10px;min-height:120px}
 .col.over{border-color:var(--acc)}
 .col h4{margin:0 0 8px;font:800 20px/1 "Sofia Sans Condensed",sans-serif;display:flex;justify-content:space-between}
 .col h4 small{font:600 14px "Instrument Sans",sans-serif;color:var(--mute)}
 .col .ulink{display:block;width:100%;text-align:left;font-weight:600}
 .col .ulink small{font-weight:400;color:var(--mute)}
+.cu{display:flex;align-items:center;gap:4px;border-radius:6px;padding:0 4px;margin:0 -4px}
+.cu[draggable=true]{cursor:grab}.cu .ulink{flex:1}
+.cu.moved{background:var(--bluebg);outline:1px dashed var(--blue);margin:3px -4px}.cu.moved .ulink small{color:var(--blue)}
+.cu.dragging{opacity:.4}
+.mvb{border:0;background:none;color:var(--mute);width:32px;height:32px;border-radius:6px;font-size:15px;flex:none}.mvb:hover{background:var(--line);color:var(--ink)}
+.col.dropok{outline:2px solid var(--blue);outline-offset:-2px;background:var(--bluebg)}
 .mechs{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
 .mech{border-top:4px solid var(--ink);padding-top:10px}
 .mech.busy{border-color:var(--acc)}
@@ -262,6 +269,11 @@ body.open #drawer{transform:none}body.open #scrim{display:block}
 <div class="err" id="r_err" role="alert"></div>
 <div class="row"><button type="button" class="btn" id="r_cancel">Cancel</button><button type="submit" class="btn pri" id="r_ok">Report problem</button></div>
 <datalist id="dl_units"></datalist><datalist id="dl_mech2"></datalist>
+</form></dialog>
+<dialog id="mvdlg" aria-labelledby="mv_title"><form id="mvform" method="dialog">
+<h2 id="mv_title">Move unit</h2><p class="who" id="mv_due"></p>
+<label>Plan it for<select id="mv_sel"></select></label>
+<div class="row"><button type="button" class="btn" id="mv_cancel">Cancel</button><button type="submit" class="btn pri">Move</button></div>
 </form></dialog>
 <dialog id="mdlg" aria-labelledby="m_title"><form id="mform" method="dialog">
 <h2 id="m_title">Mark done</h2><p class="who" id="m_last"></p>
@@ -409,7 +421,7 @@ function vDue(U,kind){
  return `<h2>${S?'Safety inspections':'PMB (preventive maintenance)'}</h2>${S?'':pmSeg()}<p class="sub">${tracked.length} units tracked. The due date is the last ${S?'safety':'PMB'} plus its interval${S?' (usually a year)':' (usually 6 months). Trailers are not on this list: their reefers are tracked under Reefer PMB'}.</p>
  <div class="sumrow">${[['all','ok','All tracked',tracked.length],['over','oos','Overdue',over],['soon','min','Due in 30 days',soon],['missing','sto','No date',miss]].map(([k,c,l,n])=>`<button type="button" class="chip k-${c}${f===k?' on':''}" data-m="${k}" data-kind="${kind}">${l} ${n}</button>`).join('')}</div>
  <div class="tools">${S?`<div class="seg" id="dSeg">${[['','All units'],['trucks','Trucks'],['trailers','Trailers']].map(([k,l])=>`<button type="button" data-dcat="${k}" class="${(st.dCat||'')===k?'on':''}">${l}</button>`).join('')}</div>`:''}<select id="mSort" aria-label="Sort"><option value="due" ${st.mSort==='due'?'selected':''}>Soonest due first</option><option value="unit" ${st.mSort!=='due'?'selected':''}>Sort by unit</option></select><span class="count">${R.length} units</span></div>
- ${R.length?`<table class="stack" id="xt"><thead><tr><th>Unit</th><th>Type</th><th>Last ${S?'safety':'PMB'}</th><th>Interval</th><th>Due date</th><th>Days left</th><th></th></tr></thead><tbody>${R.map(u=>`<tr class="click" data-u="${esc(u.id)}"><td><b>${esc(u.id)}</b> <span class="mini">${esc(u.make||'')} ${esc(u.year||'')}</span></td><td>${esc(u.type)}</td><td>${fd(pd(u[lK]))||'<span class="mini">—</span>'}</td><td class="mini">${esc(u[iK])}</td><td>${fd(u[xK])||'<span class="mini">—</span>'}</td><td>${dueTxt(u[dK])}</td><td>${canWrite?`<button type="button" class="sm go" data-done="${esc(u.id)}" data-what="${kind}">Mark done</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">No units here.</p>'}`;
+ ${R.length?`<table class="stack" id="xt"><thead><tr><th>Unit</th><th>Type</th><th>Last ${S?'safety':'PMB'}</th><th>Interval</th><th>Due date</th><th>Days left</th><th></th></tr></thead><tbody>${R.map(u=>`<tr class="click" data-u="${esc(u.id)}"><td><b>${esc(u.id)}</b> <span class="mini">${esc(u.make||'')} ${esc(u.year||'')}</span></td><td>${esc(u.type)}</td><td>${fd(pd(u[lK]))||'<span class="mini">—</span>'}</td><td class="mini">${esc(u[iK])}</td><td>${fd(u[xK])||'<span class="mini">—</span>'}${planOf(u,kind)?`<div class="mini" style="color:var(--blue)">Planned ${esc(mlabel(planOf(u,kind)))}</div>`:''}</td><td>${dueTxt(u[dK])}</td><td>${canWrite?`<button type="button" class="sm go" data-done="${esc(u.id)}" data-what="${kind}">Mark done</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">No units here.</p>'}`;
 }
 const vSafety=U=>vDue(U,'safety'),vPmb=U=>st.pmMode==='reefer'?vRecord(U,'reefer'):vDue(U,'pmb');
 const REC={
@@ -429,18 +441,39 @@ function vRecord(U,w){
 }
 const vGrease=U=>vRecord(U,'grease');
 
+const mkey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+const mlabel=k=>{const[y,m]=k.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('en-CA',{month:'short',year:'numeric'})};
+function planOf(u,mode){const p=u[mode==='safety'?'safetyPlan':'pmbPlan'];return p&&/^\d{4}-\d{2}$/.test(p)&&p>=mkey(today())?p:''}
 function vCal(U){
- const key=st.calMode==='safety'?'sExp':'pExp';
+ const mode=st.calMode,key=mode==='safety'?'sExp':'pExp';
  const t=today(),cols=[];
- for(let i=0;i<12;i++){const d=new Date(t.getFullYear(),t.getMonth()+i,1);cols.push({d,l:d.toLocaleDateString('en-CA',{month:'short',year:'numeric'}),u:[]})}
- const over=[],later=[];
- U.filter(match).forEach(u=>{const e=u[key];if(!e)return;if(e<t){over.push(u);return}const i=(e.getFullYear()-t.getFullYear())*12+e.getMonth()-t.getMonth();(cols[i]?cols[i].u:later).push(u)});
+ for(let i=0;i<12;i++){const d=new Date(t.getFullYear(),t.getMonth()+i,1);cols.push({k:mkey(d),l:d.toLocaleDateString('en-CA',{month:'short',year:'numeric'}),u:[]})}
+ const byK=Object.fromEntries(cols.map(c=>[c.k,c]));
+ const over=[],later=[];let moved=0;
+ U.filter(match).forEach(u=>{const e=u[key];if(!e)return;const p=planOf(u,mode);
+  if(p&&byK[p]){byK[p].u.push(u);moved++;return}
+  if(e<t){over.push(u);return}(byK[mkey(e)]?byK[mkey(e)].u:later).push(u)});
  const sorter=(a,b)=>a[key]-b[key];
- const li=u=>ulink(u.id,` <small>${esc(fd(u[key]).replace(/, \d{4}$/,''))} · ${esc(u.cat)}</small>`);
- return `<h2>Due by month</h2><p class="sub">Every unit placed in the month its ${st.calMode==='safety'?'safety':'PMB'} expires.</p>
- <div class="tools"><div class="seg" id="cSeg"><button type="button" data-c="safety" class="${st.calMode==='safety'?'on':''}">Safety</button><button type="button" data-c="pmb" class="${st.calMode==='pmb'?'on':''}">PMB</button></div></div>
- <div class="cal"><div class="col over"><h4>Overdue <small>${over.length}</small></h4>${over.sort(sorter).map(li).join('')||'<span class="mini">None</span>'}</div>${cols.map(c=>`<div class="col"><h4>${esc(c.l)} <small>${c.u.length}</small></h4>${c.u.sort(sorter).map(li).join('')||'<span class="mini">—</span>'}</div>`).join('')}${later.length?`<div class="col"><h4>Later <small>${later.length}</small></h4>${later.sort(sorter).map(li).join('')}</div>`:''}</div>`;
+ const li=u=>{const p=planOf(u,mode),od=u[key]<t;return `<div class="cu${p?' moved':''}" draggable="${canWrite}" data-mv="${esc(u.id)}">${ulink(u.id,` <small>${p?`moved · ${od?'overdue since':'due'} ${esc(fd(u[key]).replace(/, \d{4}$/,''))}`:`${esc(fd(u[key]).replace(/, \d{4}$/,''))} · ${esc(u.cat)}`}</small>`)}${canWrite?`<button type="button" class="mvb" data-move="${esc(u.id)}" aria-label="Move unit ${esc(u.id)} to another month" title="Move to another month">⇄</button>`:''}</div>`};
+ const col=(k,l,list,cls='')=>`<div class="col${cls}" data-month="${k}"><h4>${esc(l)} <small>${list.length}</small></h4>${list.sort(sorter).map(li).join('')||'<span class="mini">—</span>'}</div>`;
+ return `<h2>Due by month</h2><p class="sub">Every unit placed in the month its ${mode==='safety'?'safety':'PMB'} is due. To spread out the work, drag a unit to another month (or use ⇄ on a phone). Moved units show in blue with their real due date; drag one back to its own month to undo. Marking the work done clears the move.</p>
+ <div class="tools"><div class="seg" id="cSeg"><button type="button" data-c="safety" class="${mode==='safety'?'on':''}">Safety</button><button type="button" data-c="pmb" class="${mode==='pmb'?'on':''}">PMB</button></div>${moved?`<span class="count"><span class="chip k-shop">${moved} moved</span></span>`:''}</div>
+ <div class="cal">${col('over','Overdue',over,' over')}${cols.map(c=>col(c.k,c.l,c.u)).join('')}${later.length?col('later','Later',later):''}</div>`;
 }
+function setPlan(id,k){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const mode=st.calMode,f=mode==='safety'?'safetyPlan':'pmbPlan';
+ const c=calc(u),e=c[mode==='safety'?'sExp':'pExp'];if(!e)return;
+ const natural=e<today()?'over':mkey(e);
+ if(k==='later'||(k==='over'&&natural!=='over'))return toast('Units can only be moved into a month.');
+ const v=(k===natural||k==='over')?'':k;if((u[f]||'')===v)return;
+ change(id,{[f]:v},v?`Unit ${id}: ${mode==='safety'?'safety':'PMB'} moved to ${mlabel(v)}`:`Unit ${id}: ${mode==='safety'?'safety':'PMB'} back to its due month`)}
+function openMove(id){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const mode=st.calMode,c=calc(u),e=c[mode==='safety'?'sExp':'pExp'];if(!e)return;
+ const t=today(),opts=[];for(let i=0;i<12;i++){const d=new Date(t.getFullYear(),t.getMonth()+i,1);opts.push(mkey(d))}
+ const cur=planOf(u,mode)||(e<t?'over':mkey(e)),nat=e<t?'over':mkey(e);
+ $('mv_title').textContent=`Move unit ${id} (${mode==='safety'?'safety':'PMB'})`;
+ $('mv_due').textContent=`${e<t?'Overdue since':'Due'} ${fd(e)}`;
+ $('mv_sel').innerHTML=(nat==='over'?'<option value="over">Leave as overdue</option>':'')+opts.map(k=>`<option value="${k}" ${k===cur?'selected':''}>${mlabel(k)}${k===nat?' (due month)':''}</option>`).join('');
+ if(cur==='over')$('mv_sel').value='over';
+ $('mvdlg').dataset.id=id;$('mvdlg').showModal()}
 
 function vMech(U){
  const R=U.filter(match);
@@ -515,12 +548,13 @@ main.addEventListener('change',e=>{
 });
 main.addEventListener('click',e=>{
  if(e.target.closest('select'))return;
- const b=e.target.closest('[data-fixi],[data-pm],[data-dcat],[data-go],[data-rf],[data-fix],[data-done],[data-hide],[data-m],[data-c],[data-addrow],[data-delrow],[data-u]');if(!b)return;
+ const b=e.target.closest('[data-move],[data-fixi],[data-pm],[data-dcat],[data-go],[data-rf],[data-fix],[data-done],[data-hide],[data-m],[data-c],[data-addrow],[data-delrow],[data-u]');if(!b)return;
  if(b.dataset.go!=null){const[v,f]=b.dataset.go.split(':');if(v==='repairs'){st.rFlag=f??'open';st.rCat=''}if(v==='safety')st.sFilter=f||'all';if(v==='pmb')st.pFilter=f||'all';location.hash=v}
  else if(b.dataset.rf!=null){st.rFlag=b.dataset.rf;render()}
  else if(b.dataset.dcat!=null){st.dCat=b.dataset.dcat;render()}
  else if(b.dataset.pm){st.pmMode=b.dataset.pm;render()}
  else if(b.dataset.hide){try{localStorage.setItem('fleet_hint_'+b.dataset.hide,'1')}catch(e){}b.closest('.hint').remove()}
+ else if(b.dataset.move){openMove(b.dataset.move)}
  else if(b.dataset.fixi){const[a,c]=b.dataset.fixi.split('|');fixIssue(a,c)}
  else if(b.dataset.fix){fixed(b.dataset.fix)}
  else if(b.dataset.done){openDone(b.dataset.done,b.dataset.what)}
@@ -557,8 +591,8 @@ function fixIssue(id,iid){const u=units.find(x=>String(x.id)===String(id));if(!u
 function setIssueStatus(id,iid,v){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const iss=issuesOf(u).map(i=>i.id===iid?{...i,status:v}:i);change(id,{issueList:iss,...legacyClear(u)},`Unit ${id}: status set to ${v||'not started'}`)}
 const WN={safety:'Safety',pmb:'PMB',grease:'Greasing',reefer:'Reefer PMB'};
 function doneOn(id,w,date){const u=units.find(x=>String(x.id)===String(id));if(!u)return;let c;
- if(w==='safety')c={safetyLast:date,...(u.safetyInt?{}:{safetyInt:'Annual'})};
- else if(w==='pmb')c={pmbLast:date,...(u.pmbInt?{}:{pmbInt:cat(u.type)==='Trailer'?'Annual':'6 Months'})};
+ if(w==='safety')c={safetyPlan:'',safetyLast:date,...(u.safetyInt?{}:{safetyInt:'Annual'})};
+ else if(w==='pmb')c={pmbPlan:'',pmbLast:date,...(u.pmbInt?{}:{pmbInt:cat(u.type)==='Trailer'?'Annual':'6 Months'})};
  else{const r=REC[w];c={[r.key]:date,[r.log]:[date,...(u[r.log]||[]).filter(x=>x!==date)].sort().reverse().slice(0,20)}}
  change(id,c,`Unit ${id}: ${WN[w]} done ${fd(pd(date))}`)}
 function openDone(id,w){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const dl=$('mdlg');
@@ -671,6 +705,7 @@ $('dsave').addEventListener('click',async()=>{
   }else{
    delete ch.id;
    if(!Object.keys(ch).length){closeD();return}
+   if(ch.safetyLast&&orig.safetyPlan)ch.safetyPlan='';if(ch.pmbLast&&orig.pmbPlan)ch.pmbPlan='';
    if(ch.reeferPmbLast)ch.reeferPmbLog=[ch.reeferPmbLast,...(orig.reeferPmbLog||[]).filter(x=>x!==ch.reeferPmbLast)].sort().reverse().slice(0,20);
    if(ch.greaseLast)ch.greaseLog=[ch.greaseLast,...(orig.greaseLog||[]).filter(x=>x!==ch.greaseLast)].sort().reverse().slice(0,20);
    const prev=prevOf(orig,ch),uid=orig.id;
@@ -721,6 +756,13 @@ $('rform').addEventListener('submit',async e=>{
 });
 $('rep').onclick=()=>openReport();
 $('m_cancel').onclick=()=>$('mdlg').close();
+$('mv_cancel').onclick=()=>$('mvdlg').close();
+$('mvform').addEventListener('submit',e=>{e.preventDefault();const d=$('mvdlg');d.close();setPlan(d.dataset.id,$('mv_sel').value)});
+let dragId=null;
+main.addEventListener('dragstart',e=>{const c=e.target.closest?.('.cu[draggable=true]');if(!c)return;dragId=c.dataset.mv;c.classList.add('dragging');try{e.dataTransfer.setData('text/plain',dragId);e.dataTransfer.effectAllowed='move'}catch(x){}});
+main.addEventListener('dragend',e=>{dragId=null;document.querySelectorAll('.dragging,.dropok').forEach(x=>x.classList.remove('dragging','dropok'))});
+main.addEventListener('dragover',e=>{if(!dragId)return;const c=e.target.closest('.col[data-month]');if(!c)return;e.preventDefault();document.querySelectorAll('.dropok').forEach(x=>x!==c&&x.classList.remove('dropok'));c.classList.add('dropok')});
+main.addEventListener('drop',e=>{const c=e.target.closest('.col[data-month]');if(!c||!dragId)return;e.preventDefault();const id=dragId;dragId=null;c.classList.remove('dropok');setPlan(id,c.dataset.month)});
 $('mform').addEventListener('submit',e=>{e.preventDefault();const dl=$('mdlg'),v=$('m_date').value;if(!v||!pd(v)){$('m_err').textContent='Pick a date.';return}if(v>iso(today())){$('m_err').textContent='That date is in the future.';return}dl.close();doneOn(dl.dataset.id,dl.dataset.w,v)});
 function curTheme(){return document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}
 function themeIcon(){const d=curTheme()==='dark';$('theme').textContent=d?'☀':'☾';$('theme').title=d?'Switch to light mode':'Switch to dark mode'}
