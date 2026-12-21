@@ -189,6 +189,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .mech.busy{border-color:var(--acc)}
 .mech h3{margin:0 0 6px}
 .mech ul{list-style:none;margin:0;padding:0}
+.mech .mrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}.mech .ia{display:flex;gap:6px}.mech .inl{max-width:140px}
 .mech li{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 .ck{width:22px;height:22px;accent-color:var(--acc)}
 .ct{margin-bottom:34px}
@@ -480,7 +481,7 @@ function vMech(U){
  const names=[...new Set([...LISTS.mechanics,...U.flatMap(u=>u.mechs)])];
  const jobs=n=>R.flatMap(u=>u.iss.filter(i=>(i.mechanic||'')===n).map(i=>({u,i})));
  const un=R.filter(isOpen).flatMap(u=>u.iss.filter(i=>!i.mechanic).map(i=>({u,i})));
- const card=(n,list)=>{const busy=list.some(x=>x.i.status!=='Completed');return `<div class="mech${busy?' busy':''}"><h3>${esc(n)} <small class="mini">${list.length||''}</small></h3>${list.length?`<ul>${list.map(({u,i})=>`<li>${ulink(u.id)} ${chip(u.flag)}${i.status?` <span class="mini">${esc(i.status)}</span>`:''}<div>${esc(i.text)}</div></li>`).join('')}</ul>`:'<p class="mini">No active work</p>'}</div>`};
+ const card=(n,list)=>{const busy=list.some(x=>x.i.status!=='Completed');return `<div class="mech${busy?' busy':''}"><h3>${esc(n)} <small class="mini">${list.length||''}</small></h3>${list.length?`<ul>${list.map(({u,i})=>`<li><div class="mrow"><span>${ulink(u.id)} ${chip(u.flag)}</span>${canWrite?`<span class="ia"><select class="inl" data-ist="${esc(u.id)}|${esc(i.id)}" aria-label="Status">${STATUSES.map(o=>`<option value="${o}" ${(i.status||'')===o?'selected':''}>${o||'Not started'}</option>`).join('')}</select><button type="button" class="sm go" data-fixi="${esc(u.id)}|${esc(i.id)}" title="Mark this issue fixed">✓ Fixed</button></span>`:(i.status?`<span class="mini">${esc(i.status)}</span>`:'')}</div><div>${esc(i.text)}</div></li>`).join('')}</ul>`:'<p class="mini">No active work</p>'}</div>`};
  return `<h2>Mechanic quick view</h2><p class="sub">Every open issue, grouped by the mechanic or shop it's assigned to. A vermilion top means unfinished work.</p>
  <div class="mechs">${un.length?card('Unassigned issues',un):''}${names.map(n=>card(n,jobs(n))).join('')}</div>`;
 }
