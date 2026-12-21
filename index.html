@@ -44,6 +44,7 @@ nav{max-width:1240px;margin:auto;padding:8px 12px 0;display:flex;gap:2px;overflo
 nav a{flex:none;color:#bbb;text-decoration:none;padding:10px 12px 12px;white-space:nowrap;border-bottom:3px solid transparent;font-weight:500}
 nav a:hover{color:#fff}
 nav a.on{color:#fff;border-bottom-color:#ff4a1c}
+.badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;margin-left:6px;border-radius:999px;background:#e5341b;color:#fff;font-size:11.5px;font-weight:700;line-height:1;vertical-align:2px}
 .mob{display:none}
 @media(max-width:700px){
  header{position:static}
@@ -333,7 +334,7 @@ function issuesOf(u){
 function legacyClear(u){const o={};LEG.forEach(k=>{if(u[k])o[k]=''});return o}
 const RANK={'N/A':0,'Flagged - Minor':1,'Out of Service - Storage':2,'Shop':2,'Flagged - Out of Service':3};
 function calc(u){
- const sE=edate(u.safetyLast,mo(u.safetyInt)),pE=edate(u.pmbLast,mo(u.pmbInt));
+ const noPmb=cat(u.type)==='Trailer',sE=edate(u.safetyLast,mo(u.safetyInt)),pE=noPmb?null:edate(u.pmbLast,mo(u.pmbInt));
  const iss=issuesOf(u),starts=iss.filter(i=>i.status!=='Completed').map(i=>pd(i.start)).filter(Boolean),rs=starts.length?new Date(Math.min(...starts)):pd(u.repairStart);
  const gl=pd(u.greaseLast),rl=pd(u.reeferPmbLast);
  return {...u,iss,issTxt:iss.map(i=>i.text).join('; '),mechs:[...new Set(iss.map(i=>i.mechanic).filter(Boolean))],gDays:gl?Math.round((today()-gl)/864e5):null,rDays:rl?Math.round((today()-rl)/864e5):null,flag:u.flag||'N/A',cat:cat(u.type),sExp:sE,sDays:dd(sE),pExp:pE,pDays:dd(pE),down:rs?Math.round((today()-rs)/864e5):null};
@@ -396,7 +397,7 @@ function vDue(U,kind){
  const S=kind==='safety',dK=S?'sDays':'pDays',xK=S?'sExp':'pExp',lK=S?'safetyLast':'pmbLast',iK=S?'safetyInt':'pmbInt',name=S?'Safety':'PMB',fK=S?'sFilter':'pFilter';
  const has=u=>u[lK]||u[iK];
  const inCat=u=>!st.dCat||(st.dCat==='trailers'?u.cat==='Trailer':u.cat!=='Trailer');
- U=U.filter(inCat);
+ U=U.filter(S?inCat:u=>u.cat!=='Trailer');
  let R=U.filter(match);
  const f=st[fK];
  if(f==='missing')R=R.filter(u=>!u[xK]);else R=R.filter(has);
@@ -405,9 +406,9 @@ function vDue(U,kind){
  if(st.mSort==='due')R=[...R].sort((a,b)=>(a[dK]??1e6)-(b[dK]??1e6));
  const tracked=U.filter(has),over=tracked.filter(u=>u[dK]!=null&&u[dK]<0).length,soon=tracked.filter(u=>u[dK]!=null&&u[dK]>=0&&u[dK]<=30).length,miss=U.filter(u=>!u[xK]).length;
  exportRows=R.map(u=>({Unit:u.id,Type:u.type,Make:u.make,Year:u.year,[`Last ${name}`]:u[lK]||'',Interval:u[iK]||'',[`${name} due`]:iso(u[xK]),'Days left':u[dK]??''}));
- return `<h2>${S?'Safety inspections':'PMB (preventive maintenance)'}</h2>${S?'':pmSeg()}<p class="sub">${tracked.length} units tracked. The due date is the last ${S?'safety':'PMB'} plus its interval${S?' (usually a year)':st.dCat==='trailers'?' (a year for trailers)':st.dCat==='trucks'?' (6 months for trucks)':' (6 months for trucks, a year for trailers)'}.</p>
+ return `<h2>${S?'Safety inspections':'PMB (preventive maintenance)'}</h2>${S?'':pmSeg()}<p class="sub">${tracked.length} units tracked. The due date is the last ${S?'safety':'PMB'} plus its interval${S?' (usually a year)':' (usually 6 months). Trailers are not on this list: their reefers are tracked under Reefer PMB'}.</p>
  <div class="sumrow">${[['all','ok','All tracked',tracked.length],['over','oos','Overdue',over],['soon','min','Due in 30 days',soon],['missing','sto','No date',miss]].map(([k,c,l,n])=>`<button type="button" class="chip k-${c}${f===k?' on':''}" data-m="${k}" data-kind="${kind}">${l} ${n}</button>`).join('')}</div>
- <div class="tools"><div class="seg" id="dSeg">${[['','All units'],['trucks','Trucks'],['trailers','Trailers']].map(([k,l])=>`<button type="button" data-dcat="${k}" class="${(st.dCat||'')===k?'on':''}">${l}</button>`).join('')}</div><select id="mSort" aria-label="Sort"><option value="due" ${st.mSort==='due'?'selected':''}>Soonest due first</option><option value="unit" ${st.mSort!=='due'?'selected':''}>Sort by unit</option></select><span class="count">${R.length} units</span></div>
+ <div class="tools">${S?`<div class="seg" id="dSeg">${[['','All units'],['trucks','Trucks'],['trailers','Trailers']].map(([k,l])=>`<button type="button" data-dcat="${k}" class="${(st.dCat||'')===k?'on':''}">${l}</button>`).join('')}</div>`:''}<select id="mSort" aria-label="Sort"><option value="due" ${st.mSort==='due'?'selected':''}>Soonest due first</option><option value="unit" ${st.mSort!=='due'?'selected':''}>Sort by unit</option></select><span class="count">${R.length} units</span></div>
  ${R.length?`<table class="stack" id="xt"><thead><tr><th>Unit</th><th>Type</th><th>Last ${S?'safety':'PMB'}</th><th>Interval</th><th>Due date</th><th>Days left</th><th></th></tr></thead><tbody>${R.map(u=>`<tr class="click" data-u="${esc(u.id)}"><td><b>${esc(u.id)}</b> <span class="mini">${esc(u.make||'')} ${esc(u.year||'')}</span></td><td>${esc(u.type)}</td><td>${fd(pd(u[lK]))||'<span class="mini">—</span>'}</td><td class="mini">${esc(u[iK])}</td><td>${fd(u[xK])||'<span class="mini">—</span>'}</td><td>${dueTxt(u[dK])}</td><td>${canWrite?`<button type="button" class="sm go" data-done="${esc(u.id)}" data-what="${kind}">Mark done</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">No units here.</p>'}`;
 }
 const vSafety=U=>vDue(U,'safety'),vPmb=U=>st.pmMode==='reefer'?vRecord(U,'reefer'):vDue(U,'pmb');
@@ -484,7 +485,8 @@ let exportRows=[];
 let lastView=null;
 function render(){
  pending=false;
- $('nav').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" class="${st.view===k?'on':''}">${l}</a>`).join('');if(lastView!==st.view){lastView=st.view;$('nav').querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center'})}
+ const BD={};if(loaded){const A=all();BD.safety=A.filter(u=>u.sDays!=null&&u.sDays<0).length;BD.pmb=A.filter(u=>u.pDays!=null&&u.pDays<0).length}
+ $('nav').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" class="${st.view===k?'on':''}">${l}${BD[k]?`<span class="badge" aria-label="${BD[k]} overdue">${BD[k]}</span>`:''}</a>`).join('');if(lastView!==st.view){lastView=st.view;$('nav').querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center'})}
  if(!loaded){return}
  exportRows=[];
  const U=all();
@@ -589,6 +591,7 @@ function readIssues(){return [...document.querySelectorAll('#ilist .icard')].map
 function fieldHTML([k,l,ty,opt],u){
  const v=getP(u,k),id='f_'+k.replace('.','_');
  if(ty==='issues')return issuesEditor(u);
+ if((k==='pmbLast'||k==='pmbInt')&&cat(u.type)==='Trailer')return '';
  if(ty==='calc'){const c=calc(u);return `<div class="calcbox" id="calcbox">Safety expires <b>${fd(c.sExp)||'—'}</b> (${dueTxt(c.sDays)}) · PMB due <b>${fd(c.pExp)||'—'}</b> (${dueTxt(c.pDays)})<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="sm go" data-today="safetyLast">Safety done today</button><button type="button" class="sm go" data-today="pmbLast">PMB done today</button><button type="button" class="sm go" data-today="greaseLast">Greased today</button></div></div>`}
  if(ty==='check')return `<label class="cb full"><input type="checkbox" class="ck" id="${id}" data-k="${k}" ${v?'checked':''}>${l}</label>`;
  const full=opt===1||ty==='area'?' full':'';
