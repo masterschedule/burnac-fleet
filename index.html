@@ -790,10 +790,13 @@ if(!cfg||!cfg.apiKey||/PASTE/.test(cfg.apiKey)||!window.firebase){
  const nice=e=>({'auth/invalid-credential':'Wrong password.','auth/wrong-password':'Wrong password.','auth/user-not-found':'The team account is not set up yet.','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.','auth/network-request-failed':'No internet connection.'}[e.code]||e.message);
  try{$('aname').value=localStorage.getItem('fleet_name')||''}catch(e){}
  $('eform').addEventListener('submit',e=>{e.preventDefault();aerr('');const n=$('aname').value.trim();try{if(n)localStorage.setItem('fleet_name',n)}catch(x){}auth.signInWithEmailAndPassword(window.FLEET_TEAM_EMAIL,$('apass').value).then(()=>{$('apass').value=''}).catch(e=>aerr(nice(e)))});
- $('out').onclick=()=>auth.signOut();
+ // same sign-in for the schedule on this device (its Fleet link uses the app name 'fleet'), so it can put trucks in or out of service
+ let link=null;try{link=firebase.initializeApp(cfg,'fleet').auth()}catch(e){}
+ $('out').onclick=()=>{if(link)link.signOut().catch(()=>{});auth.signOut()};
  auth.onAuthStateChanged(u=>{
   unsubs.forEach(f=>f());unsubs=[];
   if(!u){me=null;$('auth').hidden=false;$('out').hidden=true;$('whoami').textContent='';units=[];tables=[];loaded=false;tLoaded=false;main.innerHTML='';return}
+  if(link)link.updateCurrentUser(u).catch(()=>{});
   me=u;$('auth').hidden=true;$('out').hidden=false;showMe();
   canWrite=true;$('add').style.display='';note('');
   connect();
