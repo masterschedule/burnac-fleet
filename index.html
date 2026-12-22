@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Burnac fleet management</title>
 <meta name="robots" content="noindex">
-<meta name="build" content="7f8f715d8dfc">
+<meta name="build" content="a1517916e4ed">
 <meta name="theme-color" content="#2b2c30">
 <script>try{const t=localStorage.getItem("fleet_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
@@ -74,7 +74,7 @@ nav a.on{color:#fff;border-bottom-color:#ff4a1c}
 main{max-width:1240px;margin:auto;padding:20px 16px 60px}
 </style>
 <header>
-<div class="top"><h1 class="brand"><img src="logo.png" alt="Burnac Produce" width="96" height="48"><span>Fleet</span></h1><input id="q" type="search" placeholder="Search units, issues, VIN…" aria-label="Search"><span class="kbd" title="Press / to search">/</span><button id="undo" type="button" class="hb" disabled title="Nothing to undo" aria-label="Undo">↶<span class="w"> Undo</span></button><button id="rep" type="button" aria-label="Report a problem">Report<span class="w"> a problem</span></button><div class="mw"><button id="more" type="button" class="hb" aria-label="More" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div id="menu" role="menu" hidden><button id="add" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add unit</button><button id="bk" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-4-4 4 4 4-4M5 20h14"/></svg>Backup</button><button id="theme" type="button" role="menuitem"></button><button id="out" type="button" role="menuitem" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg>Sign out</button></div></div></div>
+<div class="top"><h1 class="brand"><img src="logo.png" alt="Burnac Produce" width="96" height="48"><span>Fleet</span></h1><input id="q" type="search" placeholder="Search all tabs…" aria-label="Search all tabs"><span class="kbd" title="Press / to search">/</span><button id="undo" type="button" class="hb" disabled title="Nothing to undo" aria-label="Undo">↶<span class="w"> Undo</span></button><button id="rep" type="button" aria-label="Report a problem">Report<span class="w"> a problem</span></button><div class="mw"><button id="more" type="button" class="hb" aria-label="More" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div id="menu" role="menu" hidden><button id="add" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add unit</button><button id="bk" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-4-4 4 4 4-4M5 20h14"/></svg>Backup</button><button id="theme" type="button" role="menuitem"></button><button id="out" type="button" role="menuitem" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg>Sign out</button></div></div></div>
 <nav id="nav"></nav>
 </header>
 <div id="note" role="status"></div>
@@ -217,12 +217,13 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 footer{max-width:1240px;margin:auto;padding:0 16px 40px;color:var(--mute);font-size:14px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
 footer button{background:none;border:0;color:inherit;text-decoration:underline;padding:0;min-height:36px}
 </style>
-<div id="auth"><div class="box"><img src="logo.png" alt="Burnac Produce" width="160" height="80" style="display:block;margin:0 0 14px"><h1>Fleet</h1><p>Enter the team password to open the fleet.</p>
+<div id="auth" hidden><div class="box"><img src="logo.png" alt="Burnac Produce" width="160" height="80" style="display:block;margin:0 0 14px"><h1>Fleet</h1><p>Enter the team password to open the fleet.</p>
 <form id="eform"><input id="aemail" type="text" autocomplete="username" value="team" hidden aria-hidden="true">
 <input id="apass" type="password" autocomplete="current-password" placeholder="Team password" required autofocus>
 <input id="aname" type="text" autocomplete="name" placeholder="Your name (shows who made each change)">
 <button type="submit" class="btn pri">Open fleet</button></form>
 <div id="aerr" role="alert"></div></div></div>
+<script>/* shown at once only when this device was last signed out; otherwise the page opens straight away */try{if(localStorage.getItem('fleet_out'))document.getElementById('auth').hidden=false}catch(e){}</script>
 <main id="main"><div class="sk" aria-label="Loading fleet"><i class="b"></i><i style="width:100%"></i><i style="width:92%"></i><i style="width:97%"></i><i style="width:88%"></i><i style="width:95%"></i><i style="width:90%"></i><i style="width:98%"></i><i style="width:86%"></i></div></main>
 <footer><span id="whoami"></span><button type="button" class="mob" id="add2">Add a unit</button><button type="button" class="mob" id="out2">Sign out</button><button type="button" id="bk2">Backup &amp; restore</button></footer>
 
@@ -309,6 +310,13 @@ tr td,.att li,.cu,.mech li{transition:background-color .12s}
 .pn{grid-column:2/-1;font-size:14px;color:var(--mute);display:grid;gap:3px;overflow-wrap:anywhere}.pn .w1{color:var(--acc);font-weight:600}.pn .op{color:var(--amber,var(--ink))}.pn button{justify-self:start}
 @media(max-width:700px){.pi{grid-template-columns:24px minmax(0,1fr) minmax(0,1fr)}.pi textarea,.pn{grid-column:2/-1}.pi .pu{grid-column:2/-1}.pi select{grid-column:2/-1}.seg button{font-size:14px;padding:6px 4px;white-space:nowrap}}
 #pform .row{position:sticky;bottom:0;background:var(--bg);margin:0 -20px -20px;padding:12px 20px 16px}#rdlg .pi textarea{resize:none}
+/* search results */
+#ln{transition:opacity .15s}mark{background:light-dark(#ffe58a,#6b5a12);color:inherit;border-radius:3px;padding:0 1px}
+.srs{border-top:2px solid var(--ink);margin-bottom:28px}.sr{padding:14px 8px;border-bottom:1px solid var(--line);cursor:pointer;transition:background-color .12s}.sr:hover{background:var(--soft)}
+.srh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}.srh .ulink{font:800 26px/1 "Sofia Sans Condensed",sans-serif}.srh .mini{font-size:15px}
+.sr .il{margin-top:10px;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:12px 18px}main h2{overflow-wrap:anywhere}#toast{width:max-content}.srl{margin:6px 0 0;font-size:15px;overflow-wrap:anywhere}.srl span{color:var(--mute)}
+.srf{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 18px;margin-top:14px}.srf>div{display:grid;gap:2px;align-content:start;justify-items:start;font-size:15px}.srf small{color:var(--mute);font-size:14px}.srf .sm{margin-top:4px}
+.sr.fl{animation:fl 1.8s ease-out;animation-delay:var(--fd,0s);--fc:var(--okbg)}.sr.fl.oth{--fc:var(--bluebg);animation-duration:3.2s}
 /* due by month */
 .cu[draggable=true]:hover{background:var(--line)}.cu.moved[draggable=true]:hover{background:var(--bluebg)}
 .cu[draggable=true]:active{cursor:grabbing;transform:scale(1.03);background:var(--bg);box-shadow:0 6px 18px rgba(0,0,0,.3)}
@@ -595,6 +603,37 @@ function vDecals(U){
 const num=v=>{const n=parseFloat(String(v??'').replace(/[$,]/g,''));return isNaN(n)?null:n};
 const money=n=>n==null?'':(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-CA',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
 function cellVals(t,row){const v=t.cols.map((c,i)=>c.f?null:row[i]);t.cols.forEach((c,i)=>{if(c.f){const[a,op,b]=c.f,x=num(v[a]),y=num(v[b]);v[i]=x==null||y==null?null:op==='*'?x*y:op==='-'?x-y:x+y}});return v}
+/* search: one list from every tab. Every word has to be found somewhere on the unit. */
+const qWords=()=>st.q.toLowerCase().split(/\s+/).filter(Boolean);
+function hl(t){t=String(t??'');const w=qWords().map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).sort((a,b)=>b.length-a.length);if(!w.length)return esc(t);
+ return t.split(new RegExp('('+w.join('|')+')','i')).map((p,i)=>i%2?`<mark>${esc(p)}</mark>`:esc(p)).join('')}
+function qFind(u,W){ // null, or {r: rank, more: [label, text] found in places the card does not show}
+ const id=String(u.id).toLowerCase(),low=(...a)=>a.filter(x=>x!=null&&x!=='').join(' ').toLowerCase();
+ const iss=low(...u.iss.flatMap(i=>[i.text,i.mechanic,i.status,i.notes,i.priority&&i.priority+' priority'])),
+  head=low(u.type,u.make,u.location,FLAGLBL[u.flag],u.sDays<0&&u.sDays!=null?'safety overdue':'',u.pDays<0&&u.pDays!=null?'pmb overdue':'');
+ const more=[['VIN',u.vin,1],['Plate',u.plate,1],['Reefer',u.reefer],['Reefer serial',u.reeferSerial,1],['Compressor',u.compType],['Compressor serial',u.compSerial,1],['Year',u.year,1],['Length',u.length,1],['Notes',u.notes],
+  ['Decal work',u.decal&&[u.decal.alum&&'Aluminum polish',u.decal.paint&&'Paint polish',u.decal.arteest&&'Arteest'].filter(Boolean).join(', ')],
+  ...(u.fixedLog||[]).map(f=>['Fixed '+(fd(pd(f.fixedOn))||''),f.text+(f.mechanic?' · '+f.mechanic:'')])].filter(m=>m[1]);
+ let r=9;const hit=new Set();
+ for(const w of W){const short=/^\d{1,3}$/.test(w);let b=id===w?0:id.startsWith(w)?1:iss.includes(w)?2:id.includes(w)||head.includes(w)?3:9;
+  more.forEach((m,i)=>{if(short&&m[2])return;if(String(m[1]).toLowerCase().includes(w)){hit.add(i);if(b>4)b=m[0].startsWith('Fixed')?5:4}});
+  if(b===9)return null;r=Math.min(r,b)}
+ return{r,more:[...hit].map(i=>more[i])}}
+function searchHits(U){const W=qWords();return U.map(u=>[u,qFind(u,W)]).filter(x=>x[1]).sort((a,b)=>a[1].r-b[1].r)}
+function costHits(){const W=qWords();return [...tables].sort((a,b)=>(a.order??99)-(b.order??99)).flatMap(t=>(t.rows||[]).map(r=>[t,cellVals(t,r)]).filter(([,v])=>{const s=(t.title+' '+v.join(' ')).toLowerCase();return W.every(w=>/^\d+$/.test(w)?new RegExp('(?<![\d.,])'+w+'(?![\d.,])').test(s):s.includes(w))}))}
+function vSearch(U){
+ const H=searchHits(U),C=costHits(),full=H.length<=5,n=(x,a,b)=>`${x} ${x===1?a:b}`;
+ const due=(l,d,days,w,u)=>`<div><small>${l}</small><span>${d?fd(d):'No date'}</span>${days!=null?`<span>${dueTxt(days)}</span>`:''}${canWrite?`<button type="button" class="sm go" data-done="${esc(u.id)}" data-what="${w}">Mark done</button>`:''}</div>`,
+  rec=(l,k,dk,w,u)=>`<div><small>${l}</small><span>${fd(pd(u[k]))||'No date'}</span>${u[dk]!=null?`<span class="mini">${u[dk]} days ago</span>`:''}${canWrite?`<button type="button" class="sm go" data-done="${esc(u.id)}" data-what="${w}">Mark done</button>`:''}</div>`;
+ const card=([u,f])=>{const W=qWords(),hitI=u.iss.filter(i=>W.some(w=>[i.text,i.mechanic,i.notes,i.status].join(' ').toLowerCase().includes(w))),show=full?u.iss:(hitI.length?hitI:u.iss).slice(0,3),rest=u.iss.length-show.length;
+  return `<div class="sr" data-u="${esc(u.id)}"><div class="srh"><button type="button" class="ulink" data-u="${esc(u.id)}" aria-label="Open unit ${esc(u.id)}">${hl(u.id)}</button><span class="mini">${hl([u.type,u.make,u.year].filter(Boolean).join(' '))}${u.location?' · '+hl(u.location):''}</span>${chip(u.flag)}${!full&&u.sDays!=null&&u.sDays<0?'<span class="chip k-oos">Safety overdue</span>':''}${!full&&u.pDays!=null&&u.pDays<0?'<span class="chip k-oos">PMB overdue</span>':''}</div>
+  ${show.length?`<ul class="il">${show.map(i=>`<li><div class="it">${hl(i.text)}</div><div class="im">${hl(i.mechanic||'No mechanic')}${i.start?' · since '+esc(fd(pd(i.start)).replace(/, \d{4}$/,'')):''}${i.notes?' · '+hl(i.notes):''}${!full&&i.status?' · '+hl(i.status):''}</div>${full&&canWrite?`<div class="ia"><select class="inl" data-ist="${esc(u.id)}|${esc(i.id)}" aria-label="Status">${STATUSES.map(o=>`<option value="${o}" ${(i.status||'')===o?'selected':''}>${o||'Not started'}</option>`).join('')}</select><button type="button" class="sm go" data-fixi="${esc(u.id)}|${esc(i.id)}" title="Mark this issue fixed">✓ Fixed</button></div>`:''}</li>`).join('')}</ul>`:''}${rest>0?`<p class="srl"><span>and ${n(rest,'more issue','more issues')}</span></p>`:''}
+  ${f.more.map(([l,t])=>`<p class="srl"><span>${esc(l)}:</span> ${hl(t)}</p>`).join('')}
+  ${full?`<div class="srf">${due('Safety due',u.sExp,u.sDays,'safety',u)}${u.cat!=='Trailer'?due('PMB due',u.pExp,u.pDays,'pmb',u):''}${REC.reefer.cats.includes(u.cat)?rec('Last reefer PMB','reeferPmbLast','rDays','reefer',u):''}${REC.grease.cats.includes(u.cat)?rec('Last greased','greaseLast','gDays','grease',u):''}</div>`:''}</div>`};
+ return `<h2>Search: ${esc(st.q)}</h2><p class="sub" aria-live="polite">${H.length||C.length?`Found ${[H.length&&n(H.length,'unit','units'),C.length&&n(C.length,'cost line','cost lines')].filter(Boolean).join(' and ')} across all tabs.${full&&H.length?'':H.length?' Click a unit to open it, or type more to narrow it down.':''}`:'Nothing found in any tab. Try a unit number, part of an issue, a mechanic, a plate or a VIN.'} <button type="button" class="sm" data-clearq="1" style="margin-left:6px">Clear search</button></p>
+ ${H.length?`<div class="srs">${H.map(card).join('')}</div>`:''}
+ ${C.length?`<h3 class="ag">Costs <small>${C.length}</small><button type="button" class="ulink" data-go="costs" style="margin-left:auto;font-size:14px;font-family:inherit;font-weight:600">Open Costs →</button></h3>${C.slice(0,30).map(([t,v])=>`<p class="srl" style="padding:8px 0;border-bottom:1px solid var(--line);margin:0"><b>${hl(v[0])}</b> <span>${esc(t.title)}</span><br>${t.cols.map((c,i)=>i&&v[i]!=null&&v[i]!==''?`<span>${esc(c.n)}:</span> ${c.f?money(v[i]):hl(v[i])}`:'').filter(Boolean).join(' · ')}</p>`).join('')}${C.length>30?`<p class="srl"><span>and ${C.length-30} more. Type more to narrow it down.</span></p>`:''}`:''}`;
+}
 function vCosts(){
  if(!tLoaded)return '<p class="empty">Loading costs…</p>';
  const T=[...tables].sort((a,b)=>(a.order??99)-(b.order??99));
@@ -613,15 +652,15 @@ const lastBD={},seenUpd={},flash={},mine={};let seeded=false;
 // tabs stay in place so the line under them can slide and a count can bump
 function drawNav(BD){const n=$('nav');
  if(!n.querySelector('a'))n.innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" data-k="${k}">${l}</a>`).join('')+'<span id="ln"></span>';
- for(const a of n.querySelectorAll('a')){const k=a.dataset.k,on=st.view===k;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+ for(const a of n.querySelectorAll('a')){const k=a.dataset.k,on=st.view===k&&!st.q;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   if(!loaded)continue;let b=a.querySelector('.badge');const v=BD[k]||0;
   if(!v){b?.remove();lastBD[k]=0;continue}if(!b){b=document.createElement('span');b.className='badge';a.append(b)}
   b.textContent=v;b.setAttribute('aria-label',v+' overdue');if(lastBD[k]!=null&&lastBD[k]!==v){b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}lastBD[k]=v}
  placeLine()}
-function placeLine(){const a=$('nav').querySelector('.on'),l=$('ln');if(!a||!l)return;l.style.width=a.offsetWidth+'px';l.style.transform=`translateX(${a.offsetLeft}px)`;if(!l.classList.contains('go'))requestAnimationFrame(()=>l.classList.add('go'))}
+function placeLine(){const a=$('nav').querySelector('.on'),l=$('ln');if(l)l.style.opacity=a?'':'0';if(!a||!l)return;l.style.width=a.offsetWidth+'px';l.style.transform=`translateX(${a.offsetLeft}px)`;if(!l.classList.contains('go'))requestAnimationFrame(()=>l.classList.add('go'))}
 new ResizeObserver(()=>{document.documentElement.style.setProperty('--hh',(getComputedStyle($('nav').parentElement).position==='sticky'?$('nav').parentElement.offsetHeight:0)+'px');placeLine()}).observe($('nav').parentElement);
 document.fonts?.ready.then(placeLine);
-const rowsOf=()=>[...main.querySelectorAll('tr[data-u],.cu,.att li,.mech li')].map(e=>[e,e.dataset.u||e.dataset.mv||e.querySelector('[data-u]')?.dataset.u,e]).filter(x=>x[1]);
+const rowsOf=()=>[...main.querySelectorAll('tr[data-u],.cu,.att li,.mech li,.sr')].map(e=>[e,e.dataset.u||e.dataset.mv||e.querySelector('[data-u]')?.dataset.u,e]).filter(x=>x[1]);
 function keyed(){const m=new Map(),c={};for(const[e,id]of rowsOf()){const k=e.tagName+e.parentElement.className+id;c[k]=(c[k]||0)+1;m.set(k+'#'+c[k],e)}return m}
 function places(){const m=new Map();for(const[k,e]of keyed()){const r=e.getBoundingClientRect();if(r.bottom>-200&&r.top<innerHeight+200)m.set(k,r)}return m}
 // rows glide from where they were to where they are now
@@ -651,16 +690,16 @@ function render(){
  pending=false;
  if(hold>Date.now())return;
  const BD={};if(loaded){const A=all();BD.safety=A.filter(u=>u.sDays!=null&&u.sDays<0).length;BD.pmb=A.filter(u=>u.pDays!=null&&u.pDays<0).length}
- const same=lastView===st.view&&loaded,old=same&&document.activeElement!==$('q')?places():null;drawNav(BD);if(!same){lastView=st.view;$('nav').querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center',behavior:calm.matches?'auto':'smooth'})}
+ const vk=st.q?'?':st.view,same=lastView===vk&&loaded,old=same&&document.activeElement!==$('q')?places():null;drawNav(BD);if(!same){lastView=vk;$('nav').querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center',behavior:calm.matches?'auto':'smooth'})}
  if(!loaded){return}
  noteChanges();
  exportRows=[];
  const U=all();
  const v={overview:vOverview,repairs:vRepairs,safety:vSafety,pmb:vPmb,grease:vGrease,calendar:vCal,mechanics:vMech,units:vUnits,decals:vDecals,costs:vCosts}[st.view]||vOverview;
- main.innerHTML=U.length||st.view==='costs'?v(U):'<h2>No units yet</h2><p class="empty">Add a unit to get started.</p>';
+ main.innerHTML=st.q&&U.length?vSearch(U):U.length||st.view==='costs'?v(U):'<h2>No units yet</h2><p class="empty">Add a unit to get started.</p>';
  const rc=$('rCat');if(rc)rc.value=st.rCat;
  if(old)glide(old);else if(!same){main.classList.remove('enter');void main.offsetWidth;main.classList.add('enter')}
- if(st.view==='overview')intro();
+ if(st.view==='overview'&&!st.q)intro();
  light();
  names();
 }
@@ -671,12 +710,17 @@ async function names(){return;if(!user)return;const els=[...document.querySelect
 
 /* ---------- events ---------- */
 const spot={};let moving=false;
-function route(){let h=location.hash.slice(1);if(h==='maintenance')h='safety';const v=VIEWS.some(v=>v[0]===h)?h:'overview';moving=true;hold=0;st.view=v;render();scrollTo(0,spot[v]||0);requestAnimationFrame(()=>requestAnimationFrame(()=>{moving=false;slim()}))}
+function route(){let h=location.hash.slice(1);if(h==='maintenance')h='safety';const v=VIEWS.some(v=>v[0]===h)?h:'overview';moving=true;hold=0;st.q='';$('q').value='';st.view=v;render();scrollTo(0,spot[v]||0);requestAnimationFrame(()=>requestAnimationFrame(()=>{moving=false;slim()}))}
 function slim(){const y=scrollY,c=document.body.classList;if(y>90)c.add('slim');else if(y<20)c.remove('slim')}
-addEventListener('scroll',()=>{if(moving)return;spot[st.view]=scrollY;slim()},{passive:true});
-$('nav').addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.dataset.k===st.view){e.preventDefault();scrollTo({top:0,behavior:calm.matches?'auto':'smooth'})}});
+addEventListener('scroll',()=>{if(moving)return;if(!st.q)spot[st.view]=scrollY;slim()},{passive:true});
+$('nav').addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.dataset.k===st.view){e.preventDefault();if(st.q)setQ('');else scrollTo({top:0,behavior:calm.matches?'auto':'smooth'})}});
 addEventListener('hashchange',route);
-$('q').addEventListener('input',e=>{st.q=e.target.value.trim();render()});
+// typing shows results from every tab; clearing it or picking a tab goes back to where you were
+function setQ(q){const was=st.q;if(q===was)return;st.q=q;hold=0;if(!q)$('q').value='';if(!!was===!!q){render();return}
+ moving=true;render();scrollTo(0,q?0:spot[st.view]||0);requestAnimationFrame(()=>requestAnimationFrame(()=>{moving=false;slim()}))}
+$('q').addEventListener('input',e=>setQ(e.target.value.trim()));
+$('q').addEventListener('keydown',e=>{if(e.key==='Escape'&&st.q){e.preventDefault();setQ('');return}if(e.key!=='Enter'||!st.q||!loaded)return;
+ const H=searchHits(all());$('q').blur();if(H.length&&(H.length===1||H[0][1].r===0))openUnit(H[0][0].id)});
 main.addEventListener('change',e=>{
  const t=e.target;
  if(t.id==='mSort'){st.mSort=t.value;render()}
@@ -688,8 +732,9 @@ main.addEventListener('change',e=>{
 });
 main.addEventListener('click',e=>{
  if(e.target.closest('select'))return;
- const b=e.target.closest('[data-move],[data-fixi],[data-pm],[data-dcat],[data-go],[data-rf],[data-fix],[data-done],[data-hide],[data-m],[data-c],[data-addrow],[data-delrow],[data-u]');if(!b)return;
- if(b.dataset.go!=null){const[v,f]=b.dataset.go.split(':');if(v==='repairs'){st.rFlag=f??'open';st.rCat=''}if(v==='safety')st.sFilter=f||'all';if(v==='pmb')st.pFilter=f||'all';spot[v]=0;location.hash=v}
+ const b=e.target.closest('[data-clearq],[data-move],[data-fixi],[data-pm],[data-dcat],[data-go],[data-rf],[data-fix],[data-done],[data-hide],[data-m],[data-c],[data-addrow],[data-delrow],[data-u]');if(!b)return;
+ if(b.dataset.clearq)setQ('');
+ else if(b.dataset.go!=null){const[v,f]=b.dataset.go.split(':');if(v==='repairs'){st.rFlag=f??'open';st.rCat=''}if(v==='safety')st.sFilter=f||'all';if(v==='pmb')st.pFilter=f||'all';spot[v]=0;if(st.q&&st.view===v)setQ('');else location.hash=v}
  else if(b.dataset.rf!=null){st.rFlag=b.dataset.rf;render()}
  else if(b.dataset.dcat!=null){st.dCat=b.dataset.dcat;render()}
  else if(b.dataset.pm){st.pmMode=b.dataset.pm;render()}
@@ -1042,7 +1087,7 @@ const cfg=window.FIREBASE_CONFIG;
 function start(){route()}
 start();
 if(!cfg||!cfg.apiKey||/PASTE/.test(cfg.apiKey)||!window.firebase){
- $('auth').innerHTML='<div class="box"><h1>Setup needed</h1><p>Add your Firebase settings to <b>firebase-config.js</b>.</p></div>';
+ $('auth').hidden=false;$('auth').innerHTML='<div class="box"><h1>Setup needed</h1><p>Add your Firebase settings to <b>firebase-config.js</b>.</p></div>';
 }else{
  firebase.initializeApp(cfg);
  const auth=firebase.auth();
@@ -1059,9 +1104,10 @@ if(!cfg||!cfg.apiKey||/PASTE/.test(cfg.apiKey)||!window.firebase){
  $('out').onclick=()=>{if(link)link.signOut().catch(()=>{});auth.signOut()};
  auth.onAuthStateChanged(u=>{
   unsubs.forEach(f=>f());unsubs=[];
-  if(!u){me=null;$('auth').hidden=false;$('out').hidden=true;$('whoami').textContent='';units=[];tables=[];loaded=false;tLoaded=false;introT=0;undos.length=0;main.innerHTML='';return}
+  if(!u){me=null;try{localStorage.setItem('fleet_out','1')}catch(e){}$('auth').hidden=false;$('apass').focus();$('out').hidden=true;$('whoami').textContent='';units=[];tables=[];loaded=false;tLoaded=false;introT=0;undos.length=0;main.innerHTML='';return}
   if(link)link.updateCurrentUser(u).catch(()=>{});
   if(!loaded)main.innerHTML=SKEL;
+  try{localStorage.removeItem('fleet_out')}catch(e){}
   me=u;$('auth').hidden=true;$('out').hidden=false;showMe();
   canWrite=true;$('add').style.display='';note('');
   connect();
@@ -1081,7 +1127,7 @@ function connect(){
   if(st.edit&&!st.isNew&&document.body.classList.contains('open')&&!units.some(u=>String(u.id)===st.edit))closeD();
  },e=>{clearTimeout(timer);loaded=true;if(e.code==='permission-denied'){canWrite=false;main.innerHTML='<h2>No access yet</h2><p class="empty">The team account is not on the access list yet. Add its email to config/access in Firestore, then reload.</p>';note('')}else{note('Fleet data could not be loaded: '+e.message);render()}}));
  unsubs.push(db.doc('public/status').onSnapshot(s=>{pubLast=sameOrder(s.exists?(s.data().units||{}):{});publishStatus()},e=>{}));
- unsubs.push(db.collection('tables').onSnapshot(s=>{tables=s.docs.map(d=>{const x=d.data();return {...x,id:d.id,rows:(x.rows||[]).map(r=>Array.isArray(r)?r:(r.c||[]))}});tLoaded=true;if(st.view==='costs')sched()},e=>{tLoaded=true}));
+ unsubs.push(db.collection('tables').onSnapshot(s=>{tables=s.docs.map(d=>{const x=d.data();return {...x,id:d.id,rows:(x.rows||[]).map(r=>Array.isArray(r)?r:(r.c||[]))}});tLoaded=true;if(st.view==='costs'||st.q)sched()},e=>{tLoaded=true}));
 }
 /* ---------- shared status for the schedule (public/status) ----------
    Only trucks (tractors and straight trucks) that are out of service or have a minor issue: the unit number,
