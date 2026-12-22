@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Burnac fleet management</title>
 <meta name="robots" content="noindex">
+<meta name="build" content="85ffa9ec5b3b">
 <meta name="theme-color" content="#2b2c30">
 <script>try{const t=localStorage.getItem("fleet_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
@@ -691,14 +692,18 @@ function stamp(){let n='';try{n=localStorage.getItem('fleet_name')||''}catch(e){
 function flat(c){const o={};for(const[k,v]of Object.entries(c)){if(k==='decal'&&v&&typeof v==='object')for(const[d,x]of Object.entries(v))o['decal.'+d]=x;else o[k]=v}return o}
 function write(id,changes){mine[String(id)]=Date.now();if(!db)return Promise.reject({message:'not connected'});return q1('units/'+id,()=>db.doc('units/'+id).update({...flat(changes),...stamp()})).catch(e=>{fail(e);throw e})}
 let tt=null,undoFn=null;const undos=[];
-function pushUndo(label,fn){undos.push({label,fn});if(undos.length>30)undos.shift();updUndo()}
-function updUndo(){const b=$('undo');b.disabled=!undos.length;b.title=undos.length?'Undo: '+undos[undos.length-1].label:'Nothing to undo'}
+// unit changes also keep {id,prev}, so this tab can still undo them after the page reloads
+function pushUndo(label,fn,id,prev){const e={label,fn,id,prev};undos.push(e);if(undos.length>30)undos.shift();updUndo();return e}
+function keepUndo(){try{sessionStorage.setItem('fleet_undo',JSON.stringify(undos.filter(u=>u.prev).map(({label,id,prev})=>({label,id,prev}))))}catch(e){}}
+try{for(const{label,id,prev}of JSON.parse(sessionStorage.getItem('fleet_undo')||'[]'))undos.push({label,id,prev,fn:()=>write(id,prev)})}catch(e){}
+function updUndo(){keepUndo();const b=$('undo');b.disabled=!undos.length;b.title=undos.length?'Undo: '+undos[undos.length-1].label:'Nothing to undo'}
+updUndo();
 async function undoLast(){const u=undos.pop();updUndo();if(!u)return;try{await u.fn();toast('Undone: '+u.label)}catch(e){toast('Could not undo: '+(e?.message||'try again'))}}
 function toast(msg,undo){$('tmsg').textContent=msg;undoFn=undo;$('tundo').style.display=undo?'':'none';$('toast').classList.toggle('good',!!undo);$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),7000)}
 $('tundo').onclick=()=>{$('toast').classList.remove('show');undoLast()};
 $('undo').onclick=undoLast;
 function prevOf(u,changes){const p={};for(const k of Object.keys(changes)){if(k==='decal'){p.decal={};for(const d of Object.keys(changes.decal))p.decal[d]=u.decal?.[d]??false}else p[k]=u[k]??''}return p}
-async function change(id,changes,msg){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const prev=prevOf(u,changes);try{await write(u.id,changes);pushUndo(msg,()=>write(u.id,prev));toast(msg,1)}catch(e){render()}}
+async function change(id,changes,msg){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const prev=prevOf(u,changes);const e=pushUndo(msg,()=>write(u.id,prev),u.id,prev);toast(msg,1);try{await write(u.id,changes)}catch(x){const i=undos.indexOf(e);if(i>=0)undos.splice(i,1);updUndo();$('toast').classList.remove('show');render()}}
 function fixedLogAdd(u,list){return [...list.map(i=>({text:i.text,mechanic:i.mechanic||'',fixedOn:iso(today())})),...(u.fixedLog||[])].slice(0,30)}
 function fixed(id){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const iss=issuesOf(u);change(id,{flag:u.flag==='Out of Service - Storage'?u.flag:'N/A',issueList:[],fixedLog:fixedLogAdd(u,iss),lastFixed:`${iso(today())}: ${iss.map(i=>i.text).join('; ')||'repair'}`,...legacyClear(u)},`Unit ${id}: all issues fixed, back to active`)}
 function fixIssue(id,iid){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const iss=issuesOf(u),it=iss.find(i=>i.id===iid);if(!it)return;const rest=iss.filter(i=>i!==it);
@@ -828,7 +833,7 @@ $('dsave').addEventListener('click',async()=>{
    if(ch.greaseLast)ch.greaseLog=[ch.greaseLast,...(orig.greaseLog||[]).filter(x=>x!==ch.greaseLast)].sort().reverse().slice(0,20);
    const prev=prevOf(orig,ch),uid=orig.id;
    await write(uid,ch);
-   pushUndo(`Unit ${uid} edits`,()=>write(uid,prev));toast(`Unit ${uid} saved`,1);
+   pushUndo(`Unit ${uid} edits`,()=>write(uid,prev),uid,prev);toast(`Unit ${uid} saved`,1);
   }
   await saved();closeD();
  }catch(e){if(!msg.textContent)msg.textContent='Could not save: '+(e?.message||'try again')}
@@ -930,7 +935,7 @@ if(!cfg||!cfg.apiKey||/PASTE/.test(cfg.apiKey)||!window.firebase){
  $('out').onclick=()=>{if(link)link.signOut().catch(()=>{});auth.signOut()};
  auth.onAuthStateChanged(u=>{
   unsubs.forEach(f=>f());unsubs=[];
-  if(!u){me=null;$('auth').hidden=false;$('out').hidden=true;$('whoami').textContent='';units=[];tables=[];loaded=false;tLoaded=false;introT=0;main.innerHTML='';return}
+  if(!u){me=null;$('auth').hidden=false;$('out').hidden=true;$('whoami').textContent='';units=[];tables=[];loaded=false;tLoaded=false;introT=0;undos.length=0;main.innerHTML='';return}
   if(link)link.updateCurrentUser(u).catch(()=>{});
   if(!loaded)main.innerHTML=SKEL;
   me=u;$('auth').hidden=true;$('out').hidden=false;showMe();
@@ -1006,16 +1011,24 @@ $('b_restore').onclick=async()=>{
 // so an old copy left open on a computer or phone never misses the Fleet link.
 // It checks every 2 minutes and when the tab is shown again, and reloads only when nothing is being typed
 // and no form is open, so no unsaved work is lost.
+// Every version has an id, kept in this page (meta "build") and in version.txt: change both together. Only a different id
+// counts as a new version. Never compare file dates or etags: GitHub's servers give different ones for the same file,
+// which made open pages reload again and again (Dec 22 2026).
 (function(){
-  var seen=null,newer=false,busy=false;
+  var KEY='fleet_au',WAIT=15*60000,m=document.querySelector('meta[name="build"]'),own=m&&m.content,newer='',busy=false,last=0;
+  ['pointerdown','keydown','touchstart'].forEach(function(t){addEventListener(t,function(){last=Date.now()},{capture:true,passive:true})});
+  if(!own)return;
   function idle(){var a=document.activeElement,t=a&&a.tagName;
-    return !document.querySelector('dialog[open]')&&!(t==='INPUT'||t==='TEXTAREA'||t==='SELECT'||(a&&a.isContentEditable))}
-  function stamp(r){return r.headers.get('last-modified')||r.headers.get('etag')}
-  function check(){if(busy||newer)return;busy=true;
-    fetch(location.pathname+'?au='+Date.now(),{method:'HEAD',cache:'no-store'}).then(function(r){
-      var s=r.ok&&stamp(r);if(!s)return;if(seen===null)seen=s;else if(s!==seen)newer=true;
+    return Date.now()-last>60000&&!document.body.classList.contains('open')&&!document.querySelector('dialog[open],.dragging')&&!(t==='INPUT'||t==='TEXTAREA'||t==='SELECT'||(a&&a.isContentEditable))}
+  function check(){if(busy)return;busy=true;
+    fetch(location.pathname+'version.txt?au='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
+      t=t.trim();if(/^[0-9a-f]{12}$/.test(t))newer=t===own?'':t;
     }).catch(function(){}).then(function(){busy=false;tryReload()})}
-  function tryReload(){if(newer&&idle())location.reload()}
+  // one reload for each new version. If the server still hands out the old page, wait 15 minutes before trying again.
+  function tryReload(){if(!newer||!idle())return;
+    try{var l=JSON.parse(sessionStorage.getItem(KEY)||'{}');if(l.v===newer&&Date.now()-l.t<WAIT)return;
+      sessionStorage.setItem(KEY,JSON.stringify({v:newer,t:Date.now()}))}catch(e){return}
+    location.reload()}
   check();setInterval(check,120000);setInterval(tryReload,5000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)check()});
 })();
