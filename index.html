@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Burnac fleet management</title>
 <meta name="robots" content="noindex">
-<meta name="build" content="a1517916e4ed">
+<meta name="build" content="d1bdcc669362">
 <meta name="theme-color" content="#2b2c30">
 <script>try{const t=localStorage.getItem("fleet_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
@@ -115,6 +115,7 @@ button.chip{border:2px solid transparent;cursor:pointer}button.chip.on{border-co
 #bdlg form{padding:20px;display:grid;gap:10px}#bdlg h2{font-size:32px;margin:0}
 #bdlg label{display:grid;gap:6px;font-size:14px;color:var(--mute);font-weight:500}
 #bdlg input[type=file]{font-size:15px;color:var(--ink)}
+#b_daily{border-top:1px solid var(--line);padding:12px 0 2px;margin-top:4px;display:grid;gap:4px}#b_daily[hidden]{display:none}#bdlg #b_daily label{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px;font-weight:600;min-height:32px;cursor:pointer}#b_auto{width:20px;height:20px;flex:none;margin:0;accent-color:var(--focus)}
 #bdlg .who{font-size:14px;color:var(--mute)}#bdlg .err{color:var(--acc);font-size:14px}
 #bdlg .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .newval{margin-top:6px}
@@ -384,6 +385,7 @@ dialog[open]{animation:dlg .18s var(--ez)}dialog[open]::backdrop{animation:enter
 <p class="who" id="blast"></p>
 <button type="button" class="btn pri" id="b_json">Download full backup (.json)</button>
 <button type="button" class="btn" id="b_csv">Download units for Excel (.csv)</button>
+<div id="b_daily"><label><input type="checkbox" id="b_auto"><span>Back up every day at 5:00 PM on this computer</span></label><div class="who" id="b_autos"></div></div>
 <hr style="border:0;border-top:1px solid var(--line);margin:6px 0">
 <label>Restore from a backup file<input type="file" id="b_file" accept=".json,application/json"></label>
 <div id="b_sum" class="who"></div>
@@ -1081,7 +1083,7 @@ $('out2').onclick=()=>$('out').click();
 $('add').onclick=()=>{if(!canWrite){note('You have view-only access.');return}openUnit(null)};
 
 /* ---------- boot ---------- */
-let unsubs=[];
+let unsubs=[],fresh=false; // fresh = the unit list has been confirmed by the server, not only this device's saved copy
 /* ---------- Firebase ---------- */
 const cfg=window.FIREBASE_CONFIG;
 function start(){route()}
@@ -1104,7 +1106,7 @@ if(!cfg||!cfg.apiKey||/PASTE/.test(cfg.apiKey)||!window.firebase){
  $('out').onclick=()=>{if(link)link.signOut().catch(()=>{});auth.signOut()};
  auth.onAuthStateChanged(u=>{
   unsubs.forEach(f=>f());unsubs=[];
-  if(!u){me=null;try{localStorage.setItem('fleet_out','1')}catch(e){}$('auth').hidden=false;$('apass').focus();$('out').hidden=true;$('whoami').textContent='';units=[];tables=[];loaded=false;tLoaded=false;introT=0;undos.length=0;main.innerHTML='';return}
+  if(!u){me=null;try{localStorage.setItem('fleet_out','1')}catch(e){}$('auth').hidden=false;$('apass').focus();$('out').hidden=true;$('whoami').textContent='';units=[];tables=[];loaded=false;tLoaded=false;fresh=false;introT=0;undos.length=0;main.innerHTML='';return}
   if(link)link.updateCurrentUser(u).catch(()=>{});
   if(!loaded)main.innerHTML=SKEL;
   try{localStorage.removeItem('fleet_out')}catch(e){}
@@ -1119,7 +1121,7 @@ function connect(){
  const timer=setTimeout(()=>{if(!loaded)note('Still connecting to the fleet data… check your internet connection.')},10000);
  unsubs.push(db.collection('units').onSnapshot({includeMetadataChanges:true},s=>{
   units=s.docs.map(d=>({...d.data(),id:String(d.data().id??d.id)}));
-  if(!s.metadata.fromCache){clearTimeout(timer);if(/Still connecting/.test($('note').textContent))note('')}
+  if(!s.metadata.fromCache){fresh=true;clearTimeout(timer);if(/Still connecting/.test($('note').textContent))note('')}
   loaded=true;
   if(!units.length){if(!s.metadata.fromCache)showImport();else main.innerHTML=SKEL;return}
   sched();
@@ -1153,9 +1155,27 @@ function showImport(){
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 const bd=$('bdlg');let pendingRestore=null;
 function lastBk(){let d='';try{d=localStorage.getItem('fleet_last_backup')||''}catch(e){}$('blast').textContent=d?'Last backup downloaded on this device: '+fd(pd(d)):'No backup downloaded on this device yet. Download one every week or so and keep it somewhere safe.'}
-function openBk(){pendingRestore=null;$('b_file').value='';$('b_sum').textContent='';$('b_err').textContent='';$('b_restore').hidden=true;lastBk();bd.showModal()}
+function openBk(){pendingRestore=null;$('b_file').value='';$('b_sum').textContent='';$('b_err').textContent='';$('b_restore').hidden=true;lastBk();abShow();bd.showModal()}
 $('bk').onclick=$('bk2').onclick=openBk;$('b_close').onclick=()=>bd.close();
-$('b_json').onclick=()=>{dl(`fleet-backup-${iso(today())}.json`,JSON.stringify({app:'burnac-fleet',version:1,exportedAt:new Date().toISOString(),units,tables:tables.map(t=>({...t,rows:(t.rows||[]).map(r=>({c:r}))}))},null,1),'application/json');try{localStorage.setItem('fleet_last_backup',iso(today()))}catch(e){}lastBk();toast('Backup saved to your Downloads folder')};
+const fullBackup=()=>JSON.stringify({app:'burnac-fleet',version:1,exportedAt:new Date().toISOString(),units,tables:tables.map(t=>({...t,rows:(t.rows||[]).map(r=>({c:r}))}))},null,1);
+function saveBackup(name){dl(`${name}-${iso(new Date())}.json`,fullBackup(),'application/json');try{localStorage.setItem('fleet_last_backup',iso(new Date()))}catch(e){}lastBk()}
+$('b_json').onclick=()=>{saveBackup('fleet-backup');toast('Backup saved to your Downloads folder')};
+// Daily backup at 5:00 PM, turned on per computer. It downloads by itself while this page is open. If the page was closed
+// or the computer was asleep at 5, it downloads as soon as the page is open again.
+const ABK='fleet_auto_backup',ABH=17,abPhone=matchMedia('(pointer:coarse) and (max-width:900px)').matches;
+function abGet(){try{return JSON.parse(localStorage.getItem(ABK)||'null')||{}}catch(e){return {}}}
+function abSet(a){try{localStorage.setItem(ABK,JSON.stringify(a));return true}catch(e){return false}}
+function abDue(now=new Date()){const a=abGet();if(!a.on)return false;const s=new Date(now);s.setHours(ABH,0,0,0);if(s>now)s.setDate(s.getDate()-1);return (a.last||0)<s.getTime()}
+function abShow(){const a=abGet();$('b_auto').checked=!!a.on;$('b_daily').hidden=abPhone;
+ $('b_autos').textContent=a.on?`On. ${a.last?'Last one saved '+new Date(a.last).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).replace(/\.$/,'')+'. ':''}Keep this page open in the browser. If it is closed at 5, the backup saves the next time you open it.`:'Saves a full backup to the Downloads folder by itself. Turn it on for one computer only.'}
+function abTick(){if(abPhone||!abDue()||!me||!fresh||!units.length||!tables.length)return;
+ const go=()=>{if(!abDue())return;abSet({...abGet(),last:Date.now()});saveBackup('fleet-daily-backup');abShow();if(!$('toast').classList.contains('show'))toast('Daily backup saved to your Downloads folder')};
+ if(navigator.locks)navigator.locks.request('fleet_backup',{ifAvailable:true},l=>{if(l)go()});else go()} // one download, even with several tabs open
+setInterval(abTick,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(abTick,3000)});
+$('b_auto').addEventListener('change',e=>{const on=e.target.checked;
+ if(on&&(!me||!fresh||!units.length||!tables.length)){e.target.checked=false;$('b_err').textContent='The fleet data is still loading. Try again in a moment.';return}
+ $('b_err').textContent='';if(!abSet({on,last:on?Date.now():0})){e.target.checked=false;$('b_err').textContent='This browser does not let the page remember settings, so the daily backup cannot be turned on here.';return}
+ if(on)saveBackup('fleet-daily-backup');abShow();toast(on?'Daily backup is on. One was saved now as a test.':'Daily backup is off')});
 $('b_csv').onclick=()=>{const cols=['id','type','make','year','length','vin','plate','flag','location','issTxt','mechs','lastFixed','safetyLast','safetyInt','pmbLast','pmbInt','greaseLast','reeferPmbLast','reefer','reeferSerial','compSerial','compType','emissions','notes','updatedAt','updatedByName'];const q=v=>{v=v==null?'':typeof v==='object'?JSON.stringify(v):String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};dl(`fleet-units-${iso(today())}.csv`,'\ufeff'+[cols.join(','),...all().map(u=>cols.map(c=>q(u[c])).join(','))].join('\n'),'text/csv');toast('Spreadsheet saved to your Downloads folder')};
 $('b_file').addEventListener('change',async()=>{
  $('b_err').textContent='';$('b_sum').textContent='';$('b_restore').hidden=true;pendingRestore=null;
