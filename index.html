@@ -809,10 +809,23 @@ function connect(){
   loaded=true;
   if(!units.length){if(!s.metadata.fromCache)showImport();else main.innerHTML='<p class="empty">Loading fleet…</p>';return}
   sched();
+  if(!s.metadata.fromCache&&!s.metadata.hasPendingWrites)publishStatus();
   if(st.edit&&!st.isNew&&document.body.classList.contains('open')&&!units.some(u=>String(u.id)===st.edit))closeD();
  },e=>{clearTimeout(timer);loaded=true;if(e.code==='permission-denied'){canWrite=false;main.innerHTML='<h2>No access yet</h2><p class="empty">The team account is not on the access list yet. Add its email to config/access in Firestore, then reload.</p>';note('')}else{note('Fleet data could not be loaded: '+e.message);render()}}));
+ unsubs.push(db.doc('public/status').onSnapshot(s=>{pubLast=JSON.stringify(s.exists?(s.data().units||{}):{});publishStatus()},e=>{}));
  unsubs.push(db.collection('tables').onSnapshot(s=>{tables=s.docs.map(d=>{const x=d.data();return {...x,id:d.id,rows:(x.rows||[]).map(r=>Array.isArray(r)?r:(r.c||[]))}});tLoaded=true;if(st.view==='costs')sched()},e=>{tLoaded=true}));
 }
+/* ---------- shared status for the schedule (public/status) ----------
+   Only trucks (tractors and straight trucks) that are out of service or have a minor issue: the unit number,
+   the status, the open issues and since when. Nothing else from the fleet leaves the password. */
+let pubLast=null,pubBusy=false;
+function statusMap(){const m={};for(const u of all()){if(u.cat!=='Tractor'&&u.cat!=='Straight Truck')continue;
+ const open=u.iss.filter(i=>i.status!=='Completed'),r=open.map(i=>i.text).filter(Boolean).join('; ');
+ const since=open.map(i=>i.start).filter(Boolean).sort()[0]||'';
+ if(u.flag==='Flagged - Out of Service')m[String(u.id)]={s:'oos',r,since};
+ else if(u.flag==='Flagged - Minor'&&open.length)m[String(u.id)]={s:'minor',r,since}}return m}
+async function publishStatus(){if(!db||!canWrite||pubBusy||pubLast===null)return;const m=statusMap(),j=JSON.stringify(m);if(j===pubLast)return;
+ pubBusy=true;try{await db.doc('public/status').set({units:m,updatedAt:new Date().toISOString()});pubLast=j}catch(e){}finally{pubBusy=false}}
 function showImport(){
  main.innerHTML='<h2>Welcome</h2><p class="sub">The fleet database is empty. Load the starting data (85 units and the cost tables, copied from the fleet app) to begin.</p><button type="button" class="btn pri" id="imp">Load starting data</button> <span class="mini" id="impmsg"></span>';
  $('imp').onclick=async()=>{

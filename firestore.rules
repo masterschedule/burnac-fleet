@@ -19,5 +19,10 @@ service cloud.firestore {
     match /tables/{tableId} {
       allow read, write: if allowed();
     }
+    // Version 2: the schedule reads public/status (flagged truck numbers, status, open issues). Fleet users write it.
+    match /public/{doc} {
+      allow read: if true;
+      allow write: if allowed();
+    }
   }
 }
