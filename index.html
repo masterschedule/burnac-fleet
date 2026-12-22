@@ -272,6 +272,9 @@ button,.sm,.btn,.hb,.chip,select{transition:transform .1s,background-color .15s,
 #menu[hidden]{display:none}@keyframes pop{from{opacity:0;transform:scale(.94)}}
 #menu button{display:flex!important;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:8px;background:none;color:inherit;font-size:16px;font-weight:500;text-decoration:none;text-align:left}
 #menu button[hidden]{display:none!important}#menu button:hover{background:var(--soft)}#menu :focus-visible{outline-color:var(--focus);outline-offset:-2px}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+#apass.bad{border-color:var(--acc);outline-color:var(--acc)}
+.kpi b{font-variant-numeric:tabular-nums}
 html.theming,html.theming *{transition:background-color .25s,color .25s,border-color .25s!important}
 /* tabs */
 nav{position:relative;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
@@ -603,13 +606,27 @@ function glide(old){if(calm.matches)return;for(const[k,e]of keyed()){const a=old
 // a changed unit lights up for a moment: green for your own change, blue for someone else's
 function noteChanges(){for(const u of units){const id=String(u.id),t=u.updatedAt||'';if(seeded&&seenUpd[id]!==t)flash[id]={t:Date.now(),own:Date.now()-(mine[id]||0)<6000};seenUpd[id]=t}if(units.length)seeded=true}
 function light(){const n=Date.now();for(const[e,id]of rowsOf()){const f=flash[id];if(!f||n-f.t>3200)continue;e.style.setProperty('--fd',-(n-f.t)/1000+'s');e.classList.add('fl');if(!f.own)e.classList.add('oth')}}
+// once per visit: Overview numbers count up and the type bars grow
+let introT=0;const INTRO=850;
+function intro(){if(calm.matches||document.hidden)return;const n=performance.now();if(!introT)introT=n;const past=n-introT;if(past>INTRO)return;
+ main.querySelectorAll('.bars .track').forEach((e,i)=>{const a=e.animate({clipPath:['inset(0 100% 0 0)','inset(0 0 0 0)']},{duration:550,delay:i*80,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'});a.currentTime=past});
+ const L=[...main.querySelectorAll('.kpi b')].map(e=>[e,+e.textContent]);
+ (function step(){const k=Math.min(1,(performance.now()-introT)/INTRO),v=1-(1-k)**3;for(const[e,t]of L)e.textContent=Math.round(t*v);if(k<1&&L[0]?.[0].isConnected)requestAnimationFrame(step)})()}
+// last issue fixed: the unit's badge flips from its flag to a green Active before the row leaves
+function flip(tr,then){const b=tr&&tr.querySelector('td>.chip.k-oos,td>.chip.k-min,td>.chip.k-shop');if(!b)return then();
+ b.animate({transform:['perspective(300px) rotateX(0)','perspective(300px) rotateX(90deg)']},{duration:150,easing:'ease-in'}).onfinish=()=>{b.textContent='Active';b.className='chip k-ok';
+  b.animate({transform:['perspective(300px) rotateX(-90deg)','perspective(300px) rotateX(0) scale(1.18)','none']},{duration:300,easing:'ease-out'}).onfinish=()=>setTimeout(then,420)}}
 // Fixed: the button turns green with a check, the line folds away, then it is saved
+// (the change is saved at once; only redrawing the list waits for the motion)
+let hold=0;
 function finish(b,fn){if(b.classList.contains('ok'))return;b.classList.add('ok');b.textContent='✓ Done';if(calm.matches)return fn();
- setTimeout(()=>{if(!b.isConnected)return fn();const li=b.closest('li'),alone=!li||(li.parentElement.children.length===1&&li.closest('tr')),el=alone?b.closest('tr'):li;if(!el)return fn();
-  if(alone)el.animate({opacity:[1,0]},{duration:160,fill:'forwards'}).onfinish=fn;
-  else{el.style.overflow='hidden';el.animate([{height:el.offsetHeight+'px',opacity:1},{height:0,opacity:0,paddingBlock:0}],{duration:200,easing:'ease-out',fill:'forwards'}).onfinish=fn}},320)}
+ const mark=hold=Date.now()+2600+Math.random(),go=()=>{if(hold===mark){hold=0;render()}};setTimeout(go,2600);fn();
+ setTimeout(()=>{if(hold!==mark)return;const li=b.isConnected&&b.closest('li'),alone=!li||(li.parentElement.children.length===1&&li.closest('tr')),el=alone?b.isConnected&&b.closest('tr'):li;if(!el)return go();
+  if(alone)flip(el,()=>{if(!st.rFlag)return go();el.animate({opacity:[1,0]},{duration:160,fill:'forwards'}).onfinish=go});
+  else{el.style.overflow='hidden';el.animate([{height:el.offsetHeight+'px',opacity:1},{height:0,opacity:0,paddingBlock:0}],{duration:200,easing:'ease-out',fill:'forwards'}).onfinish=go}},320)}
 function render(){
  pending=false;
+ if(hold>Date.now())return;
  const BD={};if(loaded){const A=all();BD.safety=A.filter(u=>u.sDays!=null&&u.sDays<0).length;BD.pmb=A.filter(u=>u.pDays!=null&&u.pDays<0).length}
  const same=lastView===st.view&&loaded,old=same&&document.activeElement!==$('q')?places():null;drawNav(BD);if(!same){lastView=st.view;$('nav').querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center',behavior:calm.matches?'auto':'smooth'})}
  if(!loaded){return}
@@ -620,6 +637,7 @@ function render(){
  main.innerHTML=U.length||st.view==='costs'?v(U):'<h2>No units yet</h2><p class="empty">Add a unit to get started.</p>';
  const rc=$('rCat');if(rc)rc.value=st.rCat;
  if(old)glide(old);else if(!same){main.classList.remove('enter');void main.offsetWidth;main.classList.add('enter')}
+ if(st.view==='overview')intro();
  light();
  names();
 }
@@ -630,7 +648,7 @@ async function names(){return;if(!user)return;const els=[...document.querySelect
 
 /* ---------- events ---------- */
 const spot={};let moving=false;
-function route(){let h=location.hash.slice(1);if(h==='maintenance')h='safety';const v=VIEWS.some(v=>v[0]===h)?h:'overview';moving=true;st.view=v;render();scrollTo(0,spot[v]||0);requestAnimationFrame(()=>requestAnimationFrame(()=>{moving=false;slim()}))}
+function route(){let h=location.hash.slice(1);if(h==='maintenance')h='safety';const v=VIEWS.some(v=>v[0]===h)?h:'overview';moving=true;hold=0;st.view=v;render();scrollTo(0,spot[v]||0);requestAnimationFrame(()=>requestAnimationFrame(()=>{moving=false;slim()}))}
 function slim(){const y=scrollY,c=document.body.classList;if(y>90)c.add('slim');else if(y<20)c.remove('slim')}
 addEventListener('scroll',()=>{if(moving)return;spot[st.view]=scrollY;slim()},{passive:true});
 $('nav').addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.dataset.k===st.view){e.preventDefault();scrollTo({top:0,behavior:calm.matches?'auto':'smooth'})}});
@@ -866,7 +884,12 @@ main.addEventListener('drop',e=>{const c=e.target.closest('.col[data-month]');if
 $('mform').addEventListener('submit',e=>{e.preventDefault();const dl=$('mdlg'),v=$('m_date').value;if(!v||!pd(v)){$('m_err').textContent='Pick a date.';return}if(v>iso(today())){$('m_err').textContent='That date is in the future.';return}dl.close();doneOn(dl.dataset.id,dl.dataset.w,v)});
 function curTheme(){return document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}
 function themeIcon(){const d=curTheme()==='dark';$('theme').innerHTML=(d?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg>')+(d?'Light mode':'Dark mode')}
-$('theme').onclick=()=>{const t=curTheme()==='dark'?'light':'dark';const R=document.documentElement;R.classList.add('theming');setTimeout(()=>R.classList.remove('theming'),300);R.dataset.theme=t;try{localStorage.setItem('fleet_theme',t)}catch(e){}themeIcon()};
+$('theme').onclick=()=>{const t=curTheme()==='dark'?'light':'dark',R=document.documentElement;
+ const set=()=>{R.dataset.theme=t;try{localStorage.setItem('fleet_theme',t)}catch(e){}themeIcon()};
+ if(calm.matches)return set();
+ if(!document.startViewTransition){R.classList.add('theming');setTimeout(()=>R.classList.remove('theming'),300);return set()}
+ const b=($('theme').querySelector('svg')||$('theme')).getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,r=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+ document.startViewTransition(set).ready.then(()=>R.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${r}px at ${x}px ${y}px)`]},{duration:480,easing:'cubic-bezier(.4,0,.2,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{})};
 themeIcon();
 const menu=$('menu'),more=$('more');
 function showMenu(on){menu.hidden=!on;more.setAttribute('aria-expanded',on);if(on)menu.querySelector('button').focus({focusVisible:false})}
@@ -899,13 +922,15 @@ if(!cfg||!cfg.apiKey||/PASTE/.test(cfg.apiKey)||!window.firebase){
  const aerr=t=>$('aerr').textContent=t;
  const nice=e=>({'auth/invalid-credential':'Wrong password.','auth/wrong-password':'Wrong password.','auth/user-not-found':'The team account is not set up yet.','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.','auth/network-request-failed':'No internet connection.'}[e.code]||e.message);
  try{$('aname').value=localStorage.getItem('fleet_name')||''}catch(e){}
- $('eform').addEventListener('submit',e=>{e.preventDefault();aerr('');const n=$('aname').value.trim();try{if(n)localStorage.setItem('fleet_name',n)}catch(x){}auth.signInWithEmailAndPassword(window.FLEET_TEAM_EMAIL,$('apass').value).then(()=>{$('apass').value=''}).catch(e=>aerr(nice(e)))});
+ $('eform').addEventListener('submit',e=>{e.preventDefault();aerr('');const n=$('aname').value.trim();try{if(n)localStorage.setItem('fleet_name',n)}catch(x){}auth.signInWithEmailAndPassword(window.FLEET_TEAM_EMAIL,$('apass').value).then(()=>{$('apass').value=''}).catch(e=>{aerr(nice(e));const p=$('apass');if(!/credential|password/.test(e.code||''))return;p.classList.add('bad');p.select();
+  if(!calm.matches)p.closest('.box').animate({transform:['none','translateX(-10px)','translateX(9px)','translateX(-6px)','translateX(4px)','none']},{duration:380,easing:'ease-out'})})});
+ $('apass').addEventListener('input',()=>$('apass').classList.remove('bad'));
  // same sign-in for the schedule on this device (its Fleet link uses the app name 'fleet'), so it can put trucks in or out of service
  let link=null;try{link=firebase.initializeApp(cfg,'fleet').auth()}catch(e){}
  $('out').onclick=()=>{if(link)link.signOut().catch(()=>{});auth.signOut()};
  auth.onAuthStateChanged(u=>{
   unsubs.forEach(f=>f());unsubs=[];
-  if(!u){me=null;$('auth').hidden=false;$('out').hidden=true;$('whoami').textContent='';units=[];tables=[];loaded=false;tLoaded=false;main.innerHTML='';return}
+  if(!u){me=null;$('auth').hidden=false;$('out').hidden=true;$('whoami').textContent='';units=[];tables=[];loaded=false;tLoaded=false;introT=0;main.innerHTML='';return}
   if(link)link.updateCurrentUser(u).catch(()=>{});
   if(!loaded)main.innerHTML=SKEL;
   me=u;$('auth').hidden=true;$('out').hidden=false;showMe();
