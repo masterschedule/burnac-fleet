@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Burnac fleet management</title>
 <meta name="robots" content="noindex">
-<meta name="build" content="3c422497437d">
+<meta name="build" content="7f8f715d8dfc">
 <meta name="theme-color" content="#2b2c30">
 <script>try{const t=localStorage.getItem("fleet_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
@@ -295,6 +295,20 @@ tr td,.att li,.cu,.mech li{transition:background-color .12s}
 .fl.oth td,.att li.fl.oth,.cu.fl.oth,.mech li.fl.oth{--fc:var(--bluebg);animation-duration:3.2s}
 @keyframes fl{0%,45%{background-color:var(--fc)}}
 .sk{display:grid;gap:14px}.sk i{display:block;height:20px;border-radius:6px;background:var(--soft);animation:sk 1.1s ease-in-out infinite alternate}.sk i.b{height:40px;width:240px}@keyframes sk{to{opacity:.45}}
+/* report: one problem, or paste messages */
+#rdlg:has(#pform:not([hidden])){width:min(760px,calc(100% - 24px))}
+#rtop{padding:20px 20px 0;display:grid;gap:14px}#rtop+form{padding-top:14px}#rdlg form[hidden]{display:none}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{border:0;background:none;border-radius:7px;min-height:42px;font-size:15px;font-weight:600;color:var(--mute)}.seg button[aria-pressed=true]{background:var(--soft);color:var(--ink)}
+#rdlg #p_text{min-height:190px;line-height:1.45}
+#p_list{display:grid;gap:0;border-block:1px solid var(--line);margin:0 -20px;padding:0 20px}
+.pi{display:grid;grid-template-columns:24px 92px minmax(0,1fr) 150px 120px;gap:8px 10px;padding:14px 0;border-bottom:1px solid var(--line);align-items:start}.pi:last-child{border:0}
+#rdlg .pi input[type=checkbox]{width:22px;height:22px;min-height:0;margin:11px 0 0;padding:0;accent-color:var(--focus)}
+#rdlg .pi textarea{min-height:44px;height:44px;field-sizing:content;max-height:140px;resize:vertical}
+.pi.off>:not(input[type=checkbox]):not(.pn){opacity:.5}#rdlg .pi .need{border:2px solid var(--acc)}
+.pn{grid-column:2/-1;font-size:14px;color:var(--mute);display:grid;gap:3px;overflow-wrap:anywhere}.pn .w1{color:var(--acc);font-weight:600}.pn .op{color:var(--amber,var(--ink))}.pn button{justify-self:start}
+@media(max-width:700px){.pi{grid-template-columns:24px minmax(0,1fr) minmax(0,1fr)}.pi textarea,.pn{grid-column:2/-1}.pi .pu{grid-column:2/-1}.pi select{grid-column:2/-1}.seg button{font-size:14px;padding:6px 4px;white-space:nowrap}}
+#pform .row{position:sticky;bottom:0;background:var(--bg);margin:0 -20px -20px;padding:12px 20px 16px}#rdlg .pi textarea{resize:none}
 /* due by month */
 .cu[draggable=true]:hover{background:var(--line)}.cu.moved[draggable=true]:hover{background:var(--bluebg)}
 .cu[draggable=true]:active{cursor:grabbing;transform:scale(1.03);background:var(--bg);box-shadow:0 6px 18px rgba(0,0,0,.3)}
@@ -324,8 +338,9 @@ dialog[open]{animation:dlg .18s var(--ez)}dialog[open]::backdrop{animation:enter
 <div id="dfoot"><button class="btn del" id="ddel" type="button">Delete unit</button><button class="btn" id="dcancel" type="button">Cancel</button><button class="btn pri" id="dsave" type="button">Save</button><div id="dmsg" role="status"></div></div>
 </aside>
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button id="tundo" type="button">Undo</button></div>
-<dialog id="rdlg" aria-labelledby="rtitle"><form id="rform" method="dialog" autocomplete="off">
-<h2 id="rtitle">Report a problem</h2>
+<dialog id="rdlg" aria-labelledby="rtitle"><div id="rtop"><h2 id="rtitle">Report a problem</h2>
+<div class="seg" role="group" aria-label="How to report"><button type="button" id="t_one" aria-pressed="true">One problem</button><button type="button" id="t_paste" aria-pressed="false">Paste messages</button></div></div>
+<form id="rform" method="dialog" autocomplete="off">
 <label>Unit #<input id="r_unit" list="dl_units" inputmode="numeric" placeholder="e.g. 805" required></label>
 <div class="who" id="r_who"></div>
 <label>What's wrong?<textarea id="r_issue" placeholder="e.g. coolant leak, driver side mirror broken" required></textarea></label>
@@ -337,6 +352,13 @@ dialog[open]{animation:dlg .18s var(--ez)}dialog[open]::backdrop{animation:enter
 <div class="err" id="r_err" role="alert"></div>
 <div class="row"><button type="button" class="btn" id="r_cancel">Cancel</button><button type="submit" class="btn pri" id="r_ok">Report problem</button></div>
 <datalist id="dl_units"></datalist><datalist id="dl_mech2"></datalist>
+</form>
+<form id="pform" method="dialog" autocomplete="off" hidden>
+<div id="p1" style="display:grid;gap:12px"><label>Messages from text or WhatsApp<textarea id="p_text" placeholder="Copy one or several messages and paste them here, e.g.&#10;&#10;810 transmission issue, can't shift into drive&#10;Truck 204 has a flat tire"></textarea></label>
+<div class="who" style="margin:0">Nothing is saved until you check the list on the next step.</div></div>
+<div id="p2" style="display:grid;gap:12px" hidden><div id="p_sum" aria-live="polite" style="font-size:15px"></div><div id="p_list"></div></div>
+<div class="err" id="p_err" role="alert"></div>
+<div class="row"><button type="button" class="btn" id="p_back">Cancel</button><button type="submit" class="btn pri" id="p_ok">Read messages</button></div>
 </form></dialog>
 <dialog id="mvdlg" aria-labelledby="mv_title"><form id="mvform" method="dialog">
 <h2 id="mv_title">Move unit</h2><p class="who" id="mv_due"></p>
@@ -697,9 +719,9 @@ function watch(p){waiting++;let done=false;const t=setTimeout(()=>{if(!done){war
 function write(id,changes){mine[String(id)]=Date.now();if(!db)return Promise.reject({message:'not connected'});return watch(q1('units/'+id,()=>db.doc('units/'+id).update({...flat(changes),...stamp()}))).catch(e=>{fail(e);throw e})}
 let tt=null,undoFn=null;const undos=[];
 // unit changes also keep {id,prev}, so this tab can still undo them after the page reloads
-function pushUndo(label,fn,id,prev){const e={label,fn,id,prev};undos.push(e);if(undos.length>30)undos.shift();updUndo();return e}
-function keepUndo(){try{sessionStorage.setItem('fleet_undo',JSON.stringify(undos.filter(u=>u.prev).map(({label,id,prev})=>({label,id,prev}))))}catch(e){}}
-try{for(const{label,id,prev}of JSON.parse(sessionStorage.getItem('fleet_undo')||'[]'))undos.push({label,id,prev,fn:()=>write(id,prev)})}catch(e){}
+function pushUndo(label,fn,id,prev,many){const e={label,fn,id,prev,many};undos.push(e);if(undos.length>30)undos.shift();updUndo();return e}
+function keepUndo(){try{sessionStorage.setItem('fleet_undo',JSON.stringify(undos.filter(u=>u.prev||u.many).map(({label,id,prev,many})=>({label,id,prev,many}))))}catch(e){}}
+try{for(const{label,id,prev,many}of JSON.parse(sessionStorage.getItem('fleet_undo')||'[]'))undos.push({label,id,prev,many,fn:()=>many?writeMany(many):write(id,prev)})}catch(e){}
 function updUndo(){keepUndo();const b=$('undo');b.disabled=!undos.length;b.title=undos.length?'Undo: '+undos[undos.length-1].label:'Nothing to undo'}
 updUndo();
 async function undoLast(){const u=undos.pop();updUndo();if(!u)return;try{await u.fn();toast('Undone: '+u.label)}catch(e){toast('Could not undo: '+(e?.message||'try again'))}}
@@ -858,13 +880,16 @@ addEventListener('keydown',e=>{
 });
 /* report a problem */
 const rd=$('rdlg');
+let PI=[],pskip=0;
+function rmode(m){const p=m==='paste';$('rform').hidden=p;$('pform').hidden=!p;$('t_one').setAttribute('aria-pressed',!p);$('t_paste').setAttribute('aria-pressed',p);if(p)pstep(PI.length?2:1)}
+function pstep(n){$('p1').hidden=n!==1;$('p2').hidden=n!==2;$('p1').style.display=n===1?'grid':'none';$('p2').style.display=n===2?'grid':'none';$('p_back').textContent=n===2?'Back':'Cancel';$('p_err').textContent='';if(n===1)$('p_ok').textContent='Read messages'}
 function openReport(id){
  if(!canWrite){note('You have view-only access.');return}
  $('rform').reset();$('r_err').textContent='';$('r_who').textContent='';
  $('dl_units').innerHTML=all().map(u=>`<option value="${esc(u.id)}">${esc(u.type||'')} ${esc(u.make||'')}</option>`).join('');
  $('r_mech').innerHTML=optsHTML(listOpts('mechanics'),'');$('r_mech_new').hidden=true;
  if(id){$('r_unit').value=id;showWho()}
- rd.showModal();setTimeout(()=>(id?$('r_issue'):$('r_unit')).focus(),30);
+ rmode(!id&&PI.length?'paste':'one');rd.showModal();if(PI.length&&!id)pdraw();else setTimeout(()=>(id?$('r_issue'):$('r_unit')).focus(),30);
 }
 function showWho(){const u=units.find(x=>String(x.id)===$('r_unit').value.trim());$('r_who').textContent=u?`${u.type||''} · ${u.make||''} ${u.year||''}${issuesOf(u).length?' · already noted: '+issuesOf(u).map(i=>i.text).join('; '):''}`:($('r_unit').value.trim()?'No unit with that number':'');const r=u&&[...rd.querySelectorAll('[name=r_sev]')].find(x=>x.value===u.flag);if(r)r.checked=true}
 $('r_unit').addEventListener('input',showWho);
@@ -880,6 +905,101 @@ $('rform').addEventListener('submit',async e=>{
  if((RANK[sev]??0)>(RANK[u.flag||'N/A']??0))c.flag=sev;
  $('r_ok').disabled=true;
  try{await change(u.id,c,`Problem reported on unit ${u.id}`);rd.close()}finally{$('r_ok').disabled=false}
+});
+/* ---------- paste messages: set rules that turn copied texts into separate problems (no AI, nothing leaves this page) ---------- */
+const PM=(()=>{
+ const STAMP=String.raw`(?:\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{1,4},?\s+)?\d{1,2}[:.]\d{2}(?::\d{2})?(?:\s*[ap]\.?\s?m\.?)?(?:,?\s*\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{1,4})?`;
+ const HEAD=new RegExp(String.raw`^(?:\[(${STAMP})\]|(${STAMP})\s+[-–])\s*(?:([^:\n]{1,40}):\s*)?(.*)$`,'i'),LONE=new RegExp(`^(?:(?:mon|tues?|wed|thur?s?|fri|sat|sun)[a-z]*,?\\s+|today,?\\s+|yesterday,?\\s+)?${STAMP}$`,'i');
+ const NOISE=/^(?:<[^>]*omitted>|<attached:.*>|\W*(?:image|video|audio|sticker|gif|document|photo) omitted|img-\S+.*|messages and calls are end-to-end encrypted.*|missed (?:voice|video) call.*|this message was deleted\.?|you deleted this message\.?|delivered|read(?: \d.*)?|https?:\/\/\S+)$/i;
+ const CHAT=/^(?:(?:hi|hey|hello|good|morning|afternoon|evening|night|thanks|thank|thx|ty|you|u|ok|okay|k|kk|yes|yep|yeah|no|nope|np|problem|sure|got|it|done|will|do|noted|cool|great|perfect|sounds|boss|bro|sir|man|guys|team|all|everyone|please|pls|copy|on|my|way|omw|lol)[\s,.!?]*)+$/i;
+ const PRE=/(?:code|spn|fmi|dtc|error|fault|size|highway|hwy|door|dock|store|order|load|invoice|po|route|street|st|bay|ext|\$|mechanic|by)\s*#?\s*$/i;
+ const POST=/^\s*(?:km|kms|kilomet|miles?|mi\b|psi|%|°|deg|mm|cm|inch|in\.|ft|feet|kg|lbs?|l\b|lit|gal|hours?|hrs?|h\b|min|volts?|v\b|amps?|am\b|pm\b|a\.m|p\.m|dollars?|bucks|days?|weeks?|months?|years?|times?|pallets?|skids?|cases?|boxes|tires?\b|lights?\b|x\b|:\d|\.\d|,\d{3}|[\/\-]\d)/i;
+ const WORD=String.raw`(?:straight\s+truck|unit|truck|tractor|trailer|reefer|van|pup|vehicle|trk|trl|tr)`;
+ const LEAD=new RegExp(String.raw`(?:\b(?:the|my|this)\s+)?(?:\b${WORD}\s*)?(?:(?:number|num|no\.?)\s*)?#?\s*$`,'i'),KEY=new RegExp(String.raw`(?:\b${WORD}\s*(?:(?:number|num|no\.?)\s*)?#?|#)\s*$`,'i');
+ // unit numbers in a line: {id, a, b (with "truck #" in front), n, known}
+ function unitsIn(s,ids){const out=[];for(const m of s.matchAll(/(?<![\d.,:\/\-$])\d{1,4}(?![\d])/g)){const pre=s.slice(0,m.index),post=s.slice(m.index+m[0].length),key=KEY.test(pre),known=ids.has(m[0]);
+   if(!key&&(PRE.test(pre)||POST.test(post)))continue;if(key&&/^\s*(?:km|kms|psi|%)/i.test(post))continue;
+   if(known?(m[0].length<3&&!key):!(key||(/^\d{3}$/.test(m[0])&&!pre.trim())))continue;
+   out.push({id:m[0],a:m.index-(LEAD.exec(pre)?.[0].length||0),n:m.index,b:m.index+m[0].length,known})}return out}
+ const JOIN=/^\s*(?:,|&|\+|\/|and|,\s*and)?\s*$/i;
+ const tidy=s=>s.replace(/\s+/g,' ').replace(/^(?:\s|[-–—:;,.*•>]|\d+[.)]\s)+/,'').replace(/^(?:(?:hi|hey|hello|good (?:morning|afternoon|evening)|fyi|also|and|but|boss|guys|team|please note)\b[\s,.!:]*)+/i,'').replace(/^(?:it )?(?:has got|has|have|is having|having|got|with|is)\s+(?:an?\s+|the\s+)?(?=\S)/i,m=>/\bis\s*(?:the|an?)?\s*$/i.test(m)&&!/having/i.test(m)?m:'').replace(/[\s,;:\-–]+$|(?<!\.)\.$/,'').trim();
+ // the words of one problem, without the unit number when it only says which truck
+ function words(s,g){if(!g.length)return tidy(s);const a=g[0].a,b=g[g.length-1].b,pre=s.slice(0,a),post=s.slice(b);
+  if(!tidy(pre)||CHAT.test(pre.trim()))return tidy(post);
+  if(!post.replace(/[\s.!?,;:]/g,''))return tidy(pre.replace(/[\s,]*\b(?:on|in|for|at|of|from|with)\s*$/i,''));
+  return tidy(s)}
+ const RUNS=/\b(?:still|can|ok(?:ay)? to|safe to|good to)\s+(?:be\s+)?(?:run|drive|driv|go\b|use|work|mov)|\bstill (?:running|driving|usable|driveable|drivable)|\bnot urgent|\bminor\b/i;
+ const OUT=/\bout of (?:service|order)\b|\boos\b|\bdo not (?:use|drive)\b|\bdon'?t (?:use|drive)\b|\b(?:broke|broken|break(?:ing)?)[\s-]?down\b|\bbreakdown\b|\b(?:can'?t|cannot|can not|won'?t|wont|will not|doesn'?t|doesnt|does not|not|couldn'?t|unable to|fail(?:ed|s)? to|refus\w+ to)\s+(?:be\s+)?(?:run|driv|start|mov|shift|go into|turn on|turn over|crank|build air|safe|road)\w*|\bno (?:brakes?|power|air pressure|steering|start)\b|\bbrakes? (?:failed|not working|gone)|\btow(?:ed|ing)?\b(?! (?:hook|bar))|\bunsafe\b|\bundriv\w+|\bdead (?:battery|truck|engine)|\bengine (?:died|seized|blew)|\bstuck\b|\boverheat\w*/i;
+ const ACC=/\b(?:reefer|tail ?gate|lift ?gate|power tail|radio|tablet|wiper|window|heater|heat|a\/?c|air condition\w*|fan|seat|camera|horn|gps|apu|light|fridge)\b/i,HARD=/\bout of service\b|\boos\b|\bdo not|\bdon'?t (?:use|drive)|\bno brakes?\b|\bbrakes? (?:failed|not working|gone)|\btow(?:ed|ing)?\b|\bunsafe/i;
+ const SHOP=/\b(?:(?:in|at) (?:the )?(?:shop|garage|mechanic|dealer)|dropped (?:it )?off (?:at|to)|went to (?:the )?shop)\b/i;
+ function severity(t){t=t.replace(/[’‘`]/g,"'");if(SHOP.test(t))return 'Shop';if(HARD.test(t)&&!RUNS.test(t))return 'Flagged - Out of Service';if(RUNS.test(t))return 'Flagged - Minor';if(OUT.test(t)&&!ACC.test(t))return 'Flagged - Out of Service';return 'Flagged - Minor'}
+ function mechanic(t,list){for(const m of [...list].sort((a,b)=>b.length-a.length)){if(!m)continue;const r=new RegExp('(?<![\\w])'+m.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\w])(?!\\s+(?:already |has )?(?:fixed|said|says|told|replaced|did)\\b)',/^[a-z]{1,2}$/i.test(m)?'':'i');if(r.test(t))return m}return ''}
+ const STOP=new Set('the a an is are has have it its on in at of to and or for with not needs need still after before but also side truck trailer unit'.split(' '));
+ const toks=t=>new Set(String(t).toLowerCase().replace(/[^a-z0-9 ]+/g,' ').split(' ').filter(w=>w.length>1&&!STOP.has(w)).map(w=>w.replace(/(?:ing|ed|es|s)$/,'')));
+ function alike(a,b){const x=toks(a),y=toks(b);if(!x.size||!y.size)return false;let n=0;for(const w of x)if(y.has(w))n++;return n/Math.min(x.size,y.size)>=.6&&(n>1||Math.min(x.size,y.size)===1)}
+ // one line -> problems
+ function line(s,ids){const g=unitsIn(s,ids);if(!g.length)return [{units:[],text:tidy(s),raw:s}];
+  const G=[[g[0]]];for(let i=1;i<g.length;i++){const p=g[i-1];if(JOIN.test(s.slice(p.b,g[i].a)))G[G.length-1].push(g[i]);else G.push([g[i]])}
+  if(G.length>1){const first=tidy(s.slice(0,G[0][0].a)),starts=!first||CHAT.test(first);let at=0;const parts=[];
+   for(let i=0;i<G.length;i++){const next=G[i+1],endHere=G[i][G[i].length-1].b;let cut=s.length;if(next){cut=next[0].a;if(!starts){const m=/[,.;]|\band\b/i.exec(s.slice(endHere,cut));if(m)cut=endHere+m.index+m[0].length}}parts.push(s.slice(at,cut).replace(/[\s,;]*(?:\band\b)?[\s,;]*$/i,''));at=cut}
+   return parts.flatMap(p=>{const q=unitsIn(p,ids);return [{units:q,text:words(p,q),raw:p.trim()}]})}
+  return [{units:G[0],text:words(s,G[0]),raw:s}]}
+ function parse(text,ids,mechs){ids=new Set([...ids].map(String));let skipped=0;const M=[];let cur=null,stamped=false;
+  for(let l of String(text).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'').replace(/[\u00a0\u202f]/g,' ').split(/\r?\n/)){l=l.trim().replace(/^(?:\d{1,2}[.)]|[-*•])\s+(?=\S)/,'');
+   if(!l){if(!stamped)cur=null;continue}
+   const h=HEAD.exec(l);if(h){stamped=true;cur={who:h[3]||'',lines:h[4]?[h[4]]:[]};M.push(cur);continue}
+   if(LONE.test(l)){if(!stamped)cur=null;continue}
+   if(!cur){cur={who:'',lines:[]};M.push(cur)}cur.lines.push(l)}
+  const out=[];let hold=null;
+  for(const m of M){let last=null;if(hold&&hold.who!==m.who&&stamped)flush();
+   for(const l0 of m.lines){for(const l of l0.split(/;\s+|(?<=[a-z)][.!?])\s+(?=[A-Z0-9#])/)){const s=l.trim();if(!s)continue;
+    if(NOISE.test(s)||CHAT.test(s)||!/[a-z0-9]/i.test(s)){skipped++;continue}
+    for(const p of line(s,ids)){
+     if(p.units.length&&!p.text){flush();hold={who:m.who,units:p.units,raw:p.raw};last=null;continue}
+     let from='';if(!p.units.length&&hold){p.units=hold.units;p.raw=hold.raw+' / '+p.raw;hold.used=true;last=hold.units;from=''}
+     else if(!p.units.length&&last){p.units=last;from='above'}
+     else if(p.units.length){flush();last=p.units}
+     const L=p.units.length?p.units:[null];
+     for(const u of L)out.push({unit:u?u.id:'',known:!!u?.known,from,text:p.text,sev:severity(p.raw),mech:mechanic(p.raw,mechs),raw:p.raw})}}}
+   if(hold?.used)hold=null}
+  flush();return {items:out,skipped};
+  function flush(){if(hold&&!hold.used)for(const u of hold.units)out.push({unit:u.id,known:u.known,from:'',text:'',sev:'Flagged - Minor',mech:'',raw:hold.raw});hold=null}}
+ return {parse,alike}})();
+
+const unitOf=v=>units.find(x=>String(x.id)===String(v).trim());
+const openIssOf=u=>issuesOf(u).filter(i=>i.status!=='Completed');
+const pdup=it=>{const u=unitOf(it.unit);return !!(u&&it.text&&openIssOf(u).some(i=>PM.alike(it.text,i.text)))};
+function pnotes(it){const u=unitOf(it.unit),v=it.unit.trim(),L=[];
+ if(!v)L.push('<span class="w1">No unit number found. Type it in.</span>');else if(!u)L.push(`<span class="w1">Unit ${esc(v)} is not in your unit list.</span>`);
+ else{const o=openIssOf(u);if(it.from)L.push('Unit number taken from the line above. Check it.');
+  if(o.length)L.push(`<span class="op">${pdup(it)?'<b>Looks like it is already logged.</b> ':''}Already open on ${esc(u.id)}: ${o.map(i=>esc(i.text)).join('; ')}</span>`);
+  if(['Flagged - Out of Service','Shop','Out of Service - Storage'].includes(u.flag)&&(RANK[it.sev]??0)<(RANK[u.flag]??0))L.push(`${esc(u.id)} stays ${u.flag==='Shop'?'in the shop':u.flag==='Out of Service - Storage'?'in storage':'out of service'}.`)}
+ if(!it.text.trim())L.push('<span class="w1">Type what is wrong.</span>');
+ if(it.raw!==it.text)L.push(`Message: “${esc(it.raw)}”`);return L.map(x=>`<div>${x}</div>`).join('')}
+function pcount(){const on=PI.filter(i=>i.on),bad=on.filter(i=>!unitOf(i.unit)||!i.text.trim()).length,off=PI.length-on.length;
+ $('p_sum').innerHTML=`<b>${PI.length} ${PI.length===1?'problem':'problems'} found.</b> ${bad?`<span style="color:var(--acc)">${bad} ${bad===1?'needs':'need'} something filled in.</span> `:''}${off?`${off} left out (not ticked). `:''}Check each one, above all whether it can still run.${pskip?` <span style="color:var(--mute)">${pskip} ${pskip===1?'line':'lines'} skipped (greetings, photos).</span>`:''}`;
+ $('p_ok').textContent=on.length?`Save ${on.length} ${on.length===1?'problem':'problems'}`:'Save'}
+function pdraw(){const ms=[...new Set([...listOpts('mechanics'),...PI.map(i=>i.mech).filter(Boolean)])];
+ $('p_list').innerHTML=PI.map((it,n)=>`<div class="pi${it.on?'':' off'}" data-n="${n}"><input type="checkbox" data-f="on" ${it.on?'checked':''} aria-label="Include problem ${n+1}"><input class="pu${it.on&&!unitOf(it.unit)?' need':''}" data-f="unit" list="dl_units" inputmode="numeric" placeholder="Unit #" aria-label="Unit number, problem ${n+1}" value="${esc(it.unit)}"><textarea class="${it.on&&!it.text.trim()?'need':''}" rows="1" data-f="text" placeholder="What's wrong?" aria-label="What is wrong, problem ${n+1}">${esc(it.text)}</textarea><select data-f="sev" aria-label="Can it still run, problem ${n+1}">${[['Flagged - Minor','Runs, minor'],['Flagged - Out of Service','Out of service'],['Shop','In the shop']].map(([v,l])=>`<option value="${v}"${v===it.sev?' selected':''}>${l}</option>`).join('')}</select><select data-f="mech" aria-label="Mechanic, problem ${n+1}"><option value="">Mechanic</option>${ms.map(m=>`<option${m===it.mech?' selected':''}>${esc(m)}</option>`).join('')}</select><div class="pn">${pnotes(it)}</div></div>`).join('');pcount()}
+$('p_list').addEventListener('input',e=>{const r=e.target.closest('.pi'),f=e.target.dataset.f;if(!r||!f)return;const it=PI[+r.dataset.n];it[f]=f==='on'?e.target.checked:e.target.value;if(f==='unit')it.from='';
+ r.classList.toggle('off',!it.on);r.querySelector('.pu').classList.toggle('need',it.on&&!unitOf(it.unit));r.querySelector('textarea').classList.toggle('need',it.on&&!it.text.trim());r.querySelector('.pn').innerHTML=pnotes(it);$('p_err').textContent='';pcount()});
+$('t_one').onclick=()=>rmode('one');$('t_paste').onclick=()=>{rmode('paste');if(PI.length)pdraw();else $('p_text').focus()};
+$('p_back').onclick=()=>{if($('p1').hidden){PI=[];pstep(1);$('p_text').focus()}else rd.close()};
+// several units in one save and one Undo
+function writeMany(list){if(!db)return Promise.reject({message:'not connected'});const b=db.batch();for(const{id,ch}of list){mine[String(id)]=Date.now();b.update(db.doc('units/'+id),{...flat(ch),...stamp()})}return watch(b.commit()).catch(e=>{fail(e);throw e})}
+$('pform').addEventListener('submit',async e=>{e.preventDefault();
+ if($('p2').hidden){const t=$('p_text').value;if(!t.trim()){$('p_err').textContent='Paste at least one message.';$('p_text').focus();return}
+  const r=PM.parse(t,units.map(u=>u.id),listOpts('mechanics'));if(!r.items.length){$('p_err').textContent='No problems found in that text. Paste the message itself, or use One problem.';return}
+  pskip=r.skipped;PI=r.items.map(i=>({...i,on:true}));const seen=[];for(const i of PI){if(pdup(i)||seen.some(s=>s.unit&&s.unit===i.unit&&PM.alike(s.text,i.text)))i.on=false;seen.push(i)}pstep(2);pdraw();rd.scrollTop=0;return}
+ const on=PI.filter(i=>i.on);if(!on.length){$('p_err').textContent='Tick at least one problem to save.';return}
+ const bad=on.filter(i=>!unitOf(i.unit)||!i.text.trim());
+ if(bad.length){$('p_err').textContent=`${bad.length} ${bad.length===1?'problem needs':'problems need'} a unit number or a description. Fill in the red boxes, or untick them.`;$('p_list').querySelector('.need')?.focus();return}
+ const by=new Map();for(const i of on){const k=String(unitOf(i.unit).id);if(!by.has(k))by.set(k,[]);by.get(k).push(i)}
+ const list=[],back=[];for(const[id,L]of by){const u=unitOf(id),ch={issueList:[...issuesOf(u),...L.map(i=>({id:newIid(),text:i.text.trim(),mechanic:i.mech||'',status:'',priority:'',start:iso(today()),notes:''}))],...legacyClear(u)};
+  const sev=L.map(i=>i.sev).sort((a,b)=>(RANK[b]??0)-(RANK[a]??0))[0];if((RANK[sev]??0)>(RANK[u.flag||'N/A']??0))ch.flag=sev;list.push({id:u.id,ch});back.push({id:u.id,ch:prevOf(u,ch)})}
+ const msg=`${on.length} ${on.length===1?'problem':'problems'} added to ${list.length===1?'unit '+list[0].id:list.length+' units'}`,kept=PI,text=$('p_text').value,en=pushUndo(msg,()=>writeMany(back),null,null,back);
+ PI=[];$('p_text').value='';rd.close();toast(msg,1);
+ try{await writeMany(list)}catch(x){const i=undos.indexOf(en);if(i>=0)undos.splice(i,1);updUndo();$('toast').classList.remove('show');if(!rd.open){PI=kept;$('p_text').value=text;openReport();$('p_err').textContent='These were not saved. Try again in a moment.'}}
 });
 $('rep').onclick=()=>openReport();
 $('m_cancel').onclick=()=>$('mdlg').close();
