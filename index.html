@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Burnac fleet management</title>
 <meta name="robots" content="noindex">
-<meta name="build" content="85ffa9ec5b3b">
+<meta name="build" content="3c422497437d">
 <meta name="theme-color" content="#2b2c30">
 <script>try{const t=localStorage.getItem("fleet_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
@@ -690,7 +690,11 @@ function note(t){$('note').textContent=t}
 function fail(e){if(e?.code==='permission-denied'){canWrite=false;note('Your account is not on the access list, so changes cannot be saved. Ask the owner to add you.');render();return}if(e?.code==='invalid_argument'&&!canWrite){note('You can view this fleet but not change it.')}else if(e?.code==='invalid_argument'){canWrite=false;note('Your changes could not be saved: you have view-only access.');render()}else note('Could not save: '+(e?.message||'try again'))}
 function stamp(){let n='';try{n=localStorage.getItem('fleet_name')||''}catch(e){}return {updatedAt:new Date().toISOString(),updatedByName:n||'Team'}}
 function flat(c){const o={};for(const[k,v]of Object.entries(c)){if(k==='decal'&&v&&typeof v==='object')for(const[d,x]of Object.entries(v))o['decal.'+d]=x;else o[k]=v}return o}
-function write(id,changes){mine[String(id)]=Date.now();if(!db)return Promise.reject({message:'not connected'});return q1('units/'+id,()=>db.doc('units/'+id).update({...flat(changes),...stamp()})).catch(e=>{fail(e);throw e})}
+// a save the server has not confirmed after 8 seconds gets a warning that stays until it goes through
+let waiting=0,warned=false;
+function watch(p){waiting++;let done=false;const t=setTimeout(()=>{if(!done){warned=true;note('Not saved yet. The database is not accepting changes right now. Keep this page open, or write the change down and enter it again later.')}},8000);
+ const end=()=>{done=true;clearTimeout(t);if(!--waiting&&warned){warned=false;note('')}};p.then(end,end);return p}
+function write(id,changes){mine[String(id)]=Date.now();if(!db)return Promise.reject({message:'not connected'});return watch(q1('units/'+id,()=>db.doc('units/'+id).update({...flat(changes),...stamp()}))).catch(e=>{fail(e);throw e})}
 let tt=null,undoFn=null;const undos=[];
 // unit changes also keep {id,prev}, so this tab can still undo them after the page reloads
 function pushUndo(label,fn,id,prev){const e={label,fn,id,prev};undos.push(e);if(undos.length>30)undos.shift();updUndo();return e}
@@ -956,7 +960,7 @@ function connect(){
   if(!s.metadata.fromCache&&!s.metadata.hasPendingWrites)publishStatus();
   if(st.edit&&!st.isNew&&document.body.classList.contains('open')&&!units.some(u=>String(u.id)===st.edit))closeD();
  },e=>{clearTimeout(timer);loaded=true;if(e.code==='permission-denied'){canWrite=false;main.innerHTML='<h2>No access yet</h2><p class="empty">The team account is not on the access list yet. Add its email to config/access in Firestore, then reload.</p>';note('')}else{note('Fleet data could not be loaded: '+e.message);render()}}));
- unsubs.push(db.doc('public/status').onSnapshot(s=>{pubLast=JSON.stringify(s.exists?(s.data().units||{}):{});publishStatus()},e=>{}));
+ unsubs.push(db.doc('public/status').onSnapshot(s=>{pubLast=sameOrder(s.exists?(s.data().units||{}):{});publishStatus()},e=>{}));
  unsubs.push(db.collection('tables').onSnapshot(s=>{tables=s.docs.map(d=>{const x=d.data();return {...x,id:d.id,rows:(x.rows||[]).map(r=>Array.isArray(r)?r:(r.c||[]))}});tLoaded=true;if(st.view==='costs')sched()},e=>{tLoaded=true}));
 }
 /* ---------- shared status for the schedule (public/status) ----------
@@ -968,7 +972,12 @@ function statusMap(){const m={};for(const u of all()){if(u.cat!=='Tractor'&&u.ca
  const since=open.map(i=>i.start).filter(Boolean).sort()[0]||'';
  if(u.flag==='Flagged - Out of Service')m[String(u.id)]={s:'oos',r,since};
  else if(u.flag==='Flagged - Minor'&&open.length)m[String(u.id)]={s:'minor',r,since}}return m}
-async function publishStatus(){if(!db||!canWrite||pubBusy||pubLast===null)return;const m=statusMap(),j=JSON.stringify(m);if(j===pubLast)return;
+// Compare in one fixed order: the database hands a record back with its fields in another order than we wrote them.
+// Without this, two open pages kept rewriting the same list to each other and used up the day's free saves (Dec 22 2026).
+const sameOrder=m=>JSON.stringify(Object.keys(m).sort().map(k=>[k,m[k].s||'',m[k].r||'',m[k].since||'']));
+const pubTimes=[];
+async function publishStatus(){if(!db||!canWrite||pubBusy||pubLast===null)return;const m=statusMap(),j=sameOrder(m);if(j===pubLast)return;
+ const n=Date.now();while(pubTimes.length&&n-pubTimes[0]>600000)pubTimes.shift();if(pubTimes.length>=30)return;pubTimes.push(n); // safety stop: 30 in 10 minutes
  pubBusy=true;try{await db.doc('public/status').set({units:m,updatedAt:new Date().toISOString()});pubLast=j}catch(e){}finally{pubBusy=false}}
 function showImport(){
  main.innerHTML='<h2>No units yet</h2><p class="sub">The fleet database is empty. Restore a backup file, or add units one at a time.</p><button type="button" class="btn pri" id="imp">Restore a backup</button>';
