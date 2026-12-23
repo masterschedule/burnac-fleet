@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Burnac fleet management</title>
 <meta name="robots" content="noindex">
-<meta name="build" content="d1bdcc669362">
+<meta name="build" content="5abb4be28ba1">
 <meta name="theme-color" content="#2b2c30">
 <script>try{const t=localStorage.getItem("fleet_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
@@ -152,6 +152,7 @@ h3{font-size:22px;margin:24px 0 10px}
 .att li .u{font:800 22px/1 "Sofia Sans Condensed",sans-serif;width:52px;flex:none}
 .att li .t{flex:1;font-size:15px}
 .att li .t small{display:block;color:var(--mute)}
+.dn{white-space:nowrap;font-size:15px;font-weight:600}.att li .dn{margin-left:auto}
 @media(max-width:700px){.att li{flex-wrap:wrap;row-gap:4px}.att li .t{flex:1 1 100%;order:3}.att li .sm{margin-left:auto}.hero{gap:8px}.ag button{font-size:13px!important}}
 @media(max-width:600px){.wide{min-width:0}.stack td{padding-inline-start:7.5em}.stack td::before{width:7em;margin-inline-start:-7.5em}.stack tr{border-bottom:1px solid var(--line)}.stack td.n{text-align:start}.stack td.mini{font-size:15px}.tools .count{flex-basis:100%;margin-left:0}}
 .chip{display:inline-block;padding:2px 8px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
@@ -413,7 +414,7 @@ const LISTS={
 const VIEWS=[['overview','Overview'],['repairs','Repairs'],['safety','Safety'],['pmb','PMB'],['grease','Grease'],['calendar','Due by month'],['mechanics','Mechanics'],['units','Unit info'],['decals','Decal work'],['costs','Costs']];
 const FIELDS=[
  ['Unit',[['id','Unit #','text'],['type','Asset type','list','types'],['make','Make','list','makes'],['year','Year','number'],['length','Length (ft)','number'],['plate','Licence #','text'],['vin','VIN','text',1],['notes','Notes','area',1]]],
- ['Repair',[['flag','Repair flag','select',FLAGS],['location','Shop / yard','list','locations'],['_issues','','issues']]],
+ ['Repair',[['flag','Repair flag','select',FLAGS],['outSince','Out of service since','date'],['location','Shop / yard','list','locations'],['_issues','','issues']]],
  ['Safety, PMB & grease',[['safetyLast','Last safety','date'],['safetyInt','Safety interval','select',['','Annual','6 Months']],['pmbLast','Last PMB','date'],['pmbInt','PMB interval','select',['','Annual','6 Months']],['greaseLast','Last greased','date'],['_calc','','calc']]],
  ['Reefer',[['reeferPmbLast','Last reefer PMB','date'],['reefer','Reefer model','text'],['reeferSerial','Reefer serial','text'],['compSerial','Compressor serial','text'],['compType','Compressor type','text']]],
  ['Tracking',[['emissions','On emissions list','check'],['decal.alum','Decal: aluminum polish','check'],['decal.paint','Decal: paint polish','check'],['decal.arteest','Decal: Arteest','check']]]
@@ -444,12 +445,18 @@ function issuesOf(u){
  return parts.map((x,i)=>({id:'L'+i,text:x,mechanic:u.mechanic||'',status:u.status||'',priority:u.priority||'',start:u.repairStart||'',notes:i===0?(u.repairNotes||''):''}));
 }
 function legacyClear(u){const o={};LEG.forEach(k=>{if(u[k])o[k]=''});return o}
+// outSince = the day a unit went out of service. It fills in by itself and clears when the unit is back.
+// It is not part of public/status: an older open copy of this page would then keep rewriting that list.
+const OOS='Flagged - Out of Service';
+function outStamp(u,ch){if(!('flag'in ch)&&!('outSince'in ch))return ch;const was=u.flag===OOS,is=(ch.flag??u.flag)===OOS;
+ if(!is){if(u.outSince)ch.outSince='';else delete ch.outSince}else if(!was&&!ch.outSince)ch.outSince=iso(today());return ch}
+const downTxt=u=>u.flag!==OOS?'':u.down==null?'':u.down===0?'Down since today':`Down ${u.down} ${u.down===1?'day':'days'}`;
 const RANK={'N/A':0,'Flagged - Minor':1,'Out of Service - Storage':2,'Shop':2,'Flagged - Out of Service':3};
 function calc(u){
  const noPmb=cat(u.type)==='Trailer',sE=edate(u.safetyLast,mo(u.safetyInt)),pE=noPmb?null:edate(u.pmbLast,mo(u.pmbInt));
- const iss=issuesOf(u),starts=iss.filter(i=>i.status!=='Completed').map(i=>pd(i.start)).filter(Boolean),rs=starts.length?new Date(Math.min(...starts)):pd(u.repairStart);
+ const iss=issuesOf(u),starts=iss.filter(i=>i.status!=='Completed').map(i=>pd(i.start)).filter(Boolean),rs=(u.flag===OOS&&pd(u.outSince))||(starts.length?new Date(Math.min(...starts)):pd(u.repairStart));
  const gl=pd(u.greaseLast),rl=pd(u.reeferPmbLast);
- return {...u,iss,issTxt:iss.map(i=>i.text).join('; '),mechs:[...new Set(iss.map(i=>i.mechanic).filter(Boolean))],gDays:gl?Math.round((today()-gl)/864e5):null,rDays:rl?Math.round((today()-rl)/864e5):null,flag:u.flag||'N/A',cat:cat(u.type),sExp:sE,sDays:dd(sE),pExp:pE,pDays:dd(pE),down:rs?Math.round((today()-rs)/864e5):null};
+ return {...u,iss,issTxt:iss.map(i=>i.text).join('; '),mechs:[...new Set(iss.map(i=>i.mechanic).filter(Boolean))],gDays:gl?Math.round((today()-gl)/864e5):null,rDays:rl?Math.round((today()-rl)/864e5):null,flag:u.flag||'N/A',cat:cat(u.type),sExp:sE,sDays:dd(sE),pExp:pE,pDays:dd(pE),down:rs?Math.max(0,Math.round((today()-rs)/864e5)):null};
 }
 const chip=f=>`<span class="chip k-${FLAGK[f]||'ok'}">${esc(FLAGLBL[f]||f)}</span>`;
 const ulink=(id,extra='')=>`<button type="button" class="ulink" data-u="${esc(id)}">${esc(id)}${extra}</button>`;
@@ -485,7 +492,7 @@ function vOverview(U){
  const sto=U.filter(u=>u.flag==='Out of Service - Storage'&&u.sDays!=null&&u.sDays<0).length;
  return `${hint('ov','<b>Tip:</b> click any number to see those units, and click a unit number to open it. When a safety or PMB is done, press <b>Mark done</b> and pick the date it was done.')}<div class="kpis">${k.map(([v,l,h,g])=>`<button type="button" class="kpi${h&&v?' hot':''}" data-go="${esc(g)}"><b>${v}</b><span>${l}</span></button>`).join('')}</div>
  <div class="hero"><section><h2>Needs attention · ${att.length}</h2><p class="sub">Grouped by out of service, safety and PMB, as of ${fd(today())}.${sto?` ${sto} storage trailer${sto>1?'s':''} with lapsed safety left off.`:''}</p>
- ${att.length?[['Out of service',x=>!x[4],'repairs'],['Safety',x=>x[4]==='safety','safety'],['PMB',x=>x[4]==='pmb','pmb']].map(([g,fn,go])=>{const L=att.filter(fn);return L.length?`<h3 class="ag">${g} <small>${L.length}</small><button type="button" class="ulink" data-go="${go}:${go==='repairs'?'Flagged - Out of Service':'all'}" style="margin-left:auto;font-size:14px;font-family:inherit;font-weight:600">See all ${g==='Out of service'?'repairs':g==='Safety'?'safety':'PMB'} →</button></h3><ul class="att">${L.map(([,u,c,t,w])=>`<li><span class="u">${ulink(u.id)}</span>${c}<span class="t">${esc(t)}<small>${esc(u.type||'')}${u.mechs?.length?' · '+esc(u.mechs.join(', ')):''}</small></span>${w&&canWrite?`<button type="button" class="sm go" data-done="${esc(u.id)}" data-what="${w}">Mark done</button>`:''}</li>`).join('')}</ul>`:''}).join(''):'<p class="empty">Nothing needs attention.</p>'}</section>
+ ${att.length?[['Out of service',x=>!x[4],'repairs'],['Safety',x=>x[4]==='safety','safety'],['PMB',x=>x[4]==='pmb','pmb']].map(([g,fn,go])=>{const L=att.filter(fn);return L.length?`<h3 class="ag">${g} <small>${L.length}</small><button type="button" class="ulink" data-go="${go}:${go==='repairs'?'Flagged - Out of Service':'all'}" style="margin-left:auto;font-size:14px;font-family:inherit;font-weight:600">See all ${g==='Out of service'?'repairs':g==='Safety'?'safety':'PMB'} →</button></h3><ul class="att">${L.map(([,u,c,t,w])=>`<li><span class="u">${ulink(u.id)}</span>${c}<span class="t">${esc(t)}<small>${esc(u.type||'')}${u.mechs?.length?' · '+esc(u.mechs.join(', ')):''}</small></span>${w&&canWrite?`<button type="button" class="sm go" data-done="${esc(u.id)}" data-what="${w}">Mark done</button>`:''}${w?'':downTxt(u)?`<span class="dn">${downTxt(u)}</span>`:canWrite?`<button type="button" class="sm dn" data-u="${esc(u.id)}" data-focus="f_outSince">Set start date</button>`:''}</li>`).join('')}</ul>`:''}).join(''):'<p class="empty">Nothing needs attention.</p>'}</section>
  <section><h2>Fleet by type</h2><p class="sub">Status of every unit, from its repair flag.</p><div class="bars">${cats.map(c=>`<div class="bar"><div class="lbl">${esc(c.c)}<small>${c.t} units · ${c.ok+c.min} active</small></div><div class="track" style="width:${c.t/mx*100}%">${[['ok',c.ok],['min',c.min],['oos',c.oos],['shop',c.shop],['sto',c.sto]].filter(x=>x[1]).map(([k,v])=>`<i class="c-${k}" style="width:${v/c.t*100}%" title="${v}"></i>`).join('')}</div></div>`).join('')}</div>
  <div class="legend"><span><i class="c-ok"></i>Active</span><span><i class="c-min"></i>Minor flag</span><span><i class="c-oos"></i>Out of service</span><span><i class="c-shop"></i>In shop</span><span><i class="c-sto"></i>Storage</span></div>
  <table class="stack" style="margin-top:18px"><thead><tr><th>Type</th><th class="n">Total</th><th class="n">Active</th><th class="n">Minor</th><th class="n">Out of service</th><th class="n">Storage</th><th class="n">Shop</th></tr></thead><tbody>${cats.map(c=>`<tr><td><b>${esc(c.c)}</b></td><td class="n">${c.t}</td><td class="n">${c.ok+c.min}</td><td class="n">${c.min}</td><td class="n">${c.oos}</td><td class="n">${c.sto}</td><td class="n">${c.shop}</td></tr>`).join('')}</tbody></table></section></div>`;
@@ -628,7 +635,7 @@ function vSearch(U){
  const due=(l,d,days,w,u)=>`<div><small>${l}</small><span>${d?fd(d):'No date'}</span>${days!=null?`<span>${dueTxt(days)}</span>`:''}${canWrite?`<button type="button" class="sm go" data-done="${esc(u.id)}" data-what="${w}">Mark done</button>`:''}</div>`,
   rec=(l,k,dk,w,u)=>`<div><small>${l}</small><span>${fd(pd(u[k]))||'No date'}</span>${u[dk]!=null?`<span class="mini">${u[dk]} days ago</span>`:''}${canWrite?`<button type="button" class="sm go" data-done="${esc(u.id)}" data-what="${w}">Mark done</button>`:''}</div>`;
  const card=([u,f])=>{const W=qWords(),hitI=u.iss.filter(i=>W.some(w=>[i.text,i.mechanic,i.notes,i.status].join(' ').toLowerCase().includes(w))),show=full?u.iss:(hitI.length?hitI:u.iss).slice(0,3),rest=u.iss.length-show.length;
-  return `<div class="sr" data-u="${esc(u.id)}"><div class="srh"><button type="button" class="ulink" data-u="${esc(u.id)}" aria-label="Open unit ${esc(u.id)}">${hl(u.id)}</button><span class="mini">${hl([u.type,u.make,u.year].filter(Boolean).join(' '))}${u.location?' · '+hl(u.location):''}</span>${chip(u.flag)}${!full&&u.sDays!=null&&u.sDays<0?'<span class="chip k-oos">Safety overdue</span>':''}${!full&&u.pDays!=null&&u.pDays<0?'<span class="chip k-oos">PMB overdue</span>':''}</div>
+  return `<div class="sr" data-u="${esc(u.id)}"><div class="srh"><button type="button" class="ulink" data-u="${esc(u.id)}" aria-label="Open unit ${esc(u.id)}">${hl(u.id)}</button><span class="mini">${hl([u.type,u.make,u.year].filter(Boolean).join(' '))}${u.location?' · '+hl(u.location):''}</span>${chip(u.flag)}${downTxt(u)?`<span class="dn">${downTxt(u)}</span>`:''}${!full&&u.sDays!=null&&u.sDays<0?'<span class="chip k-oos">Safety overdue</span>':''}${!full&&u.pDays!=null&&u.pDays<0?'<span class="chip k-oos">PMB overdue</span>':''}</div>
   ${show.length?`<ul class="il">${show.map(i=>`<li><div class="it">${hl(i.text)}</div><div class="im">${hl(i.mechanic||'No mechanic')}${i.start?' · since '+esc(fd(pd(i.start)).replace(/, \d{4}$/,'')):''}${i.notes?' · '+hl(i.notes):''}${!full&&i.status?' · '+hl(i.status):''}</div>${full&&canWrite?`<div class="ia"><select class="inl" data-ist="${esc(u.id)}|${esc(i.id)}" aria-label="Status">${STATUSES.map(o=>`<option value="${o}" ${(i.status||'')===o?'selected':''}>${o||'Not started'}</option>`).join('')}</select><button type="button" class="sm go" data-fixi="${esc(u.id)}|${esc(i.id)}" title="Mark this issue fixed">✓ Fixed</button></div>`:''}</li>`).join('')}</ul>`:''}${rest>0?`<p class="srl"><span>and ${n(rest,'more issue','more issues')}</span></p>`:''}
   ${f.more.map(([l,t])=>`<p class="srl"><span>${esc(l)}:</span> ${hl(t)}</p>`).join('')}
   ${full?`<div class="srf">${due('Safety due',u.sExp,u.sDays,'safety',u)}${u.cat!=='Trailer'?due('PMB due',u.pExp,u.pDays,'pmb',u):''}${REC.reefer.cats.includes(u.cat)?rec('Last reefer PMB','reeferPmbLast','rDays','reefer',u):''}${REC.grease.cats.includes(u.cat)?rec('Last greased','greaseLast','gDays','grease',u):''}</div>`:''}</div>`};
@@ -749,7 +756,7 @@ main.addEventListener('click',e=>{
  else if(b.dataset.c&&!b.dataset.t){st.calMode=b.dataset.c;render()}
  else if(b.dataset.addrow){const tb=tables.find(x=>x.id===b.dataset.addrow);saveTable(tb.id,[...(tb.rows||[]).map(r=>[...r]),tb.cols.map(()=>'')])}
  else if(b.dataset.delrow){const tb=tables.find(x=>x.id===b.dataset.delrow);const rows=(tb.rows||[]).filter((_,i)=>i!==+b.dataset.r);saveTable(tb.id,rows)}
- else if(b.dataset.u&&!e.target.closest('input')){openUnit(b.dataset.u)}
+ else if(b.dataset.u&&!e.target.closest('input')){openUnit(b.dataset.u);if(b.dataset.focus)setTimeout(()=>$(b.dataset.focus)?.focus(),80)}
 });
 
 /* ---------- writes ---------- */
@@ -776,7 +783,7 @@ function toast(msg,undo){$('tmsg').textContent=msg;undoFn=undo;$('tundo').style.
 $('tundo').onclick=()=>{$('toast').classList.remove('show');undoLast()};
 $('undo').onclick=undoLast;
 function prevOf(u,changes){const p={};for(const k of Object.keys(changes)){if(k==='decal'){p.decal={};for(const d of Object.keys(changes.decal))p.decal[d]=u.decal?.[d]??false}else p[k]=u[k]??''}return p}
-async function change(id,changes,msg){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const prev=prevOf(u,changes);const e=pushUndo(msg,()=>write(u.id,prev),u.id,prev);toast(msg,1);try{await write(u.id,changes)}catch(x){const i=undos.indexOf(e);if(i>=0)undos.splice(i,1);updUndo();$('toast').classList.remove('show');render()}}
+async function change(id,changes,msg){const u=units.find(x=>String(x.id)===String(id));if(!u)return;outStamp(u,changes);const prev=prevOf(u,changes);const e=pushUndo(msg,()=>write(u.id,prev),u.id,prev);toast(msg,1);try{await write(u.id,changes)}catch(x){const i=undos.indexOf(e);if(i>=0)undos.splice(i,1);updUndo();$('toast').classList.remove('show');render()}}
 function fixedLogAdd(u,list){return [...list.map(i=>({text:i.text,mechanic:i.mechanic||'',fixedOn:iso(today())})),...(u.fixedLog||[])].slice(0,30)}
 function fixed(id){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const iss=issuesOf(u);change(id,{flag:u.flag==='Out of Service - Storage'?u.flag:'N/A',issueList:[],fixedLog:fixedLogAdd(u,iss),lastFixed:`${iso(today())}: ${iss.map(i=>i.text).join('; ')||'repair'}`,...legacyClear(u)},`Unit ${id}: all issues fixed, back to active`)}
 function fixIssue(id,iid){const u=units.find(x=>String(x.id)===String(id));if(!u)return;const iss=issuesOf(u),it=iss.find(i=>i.id===iid);if(!it)return;const rest=iss.filter(i=>i!==it);
@@ -848,9 +855,13 @@ function openUnit(id,draft){
  $('dmsg').textContent=canWrite?'':'View only.';
  document.body.classList.add('open');$('drawer').setAttribute('aria-hidden','false');
  names();
+ outField();
  atOpen=JSON.stringify(readForm());
  setTimeout(()=>$('dbody').querySelector(isNew?'#f_id':'#f_flag')?.focus(),50);
 }
+// "Out of service since" shows only while the flag is Out of service; picking that flag fills in today
+function outField(changed){const s=$('f_flag'),o=$('f_outSince');if(!s||!o)return;const on=s.value===OOS;o.max=iso(today());o.closest('label').style.display=on?'':'none';
+ if(changed)o.value=on?(orig?.flag===OOS?orig.outSince||'':iso(today())):orig?.outSince||''}
 let atOpen='';
 function dirty(){return document.body.classList.contains('open')&&JSON.stringify(readForm())!==atOpen}
 function tryClose(){if(dirty()){$('dmsg').innerHTML='You have unsaved changes. <button type="button" class="sm" id="ddiscard">Discard them</button>';$('ddiscard').onclick=closeD;$('ddiscard').focus();return}closeD()}
@@ -864,7 +875,7 @@ $('dbody').addEventListener('click',e=>{
  const f=e.target.closest('.ifix');if(f){const c=f.closest('.icard');const on=!c.classList.contains('fixed');c.classList.toggle('fixed',on);f.setAttribute('aria-pressed',on);f.textContent=on?'Fixed ✓ (undo)':'✓ Mark fixed';$('dmsg').textContent=on?'Marked fixed. Press Save to keep it.':'';return}
  const d=e.target.closest('.idel');if(d){d.closest('.icard').remove();$('dmsg').textContent='Issue removed. Press Save to keep it.'}
 });
-$('dbody').addEventListener('change',e=>{const s=e.target;if(s.dataset?.list){const n=s.value==='__new';const x=$(s.id+'_new');x.hidden=!n;if(n)x.focus()}});
+$('dbody').addEventListener('change',e=>{const s=e.target;if(s.id==='f_flag')outField(true);if(s.dataset?.list){const n=s.value==='__new';const x=$(s.id+'_new');x.hidden=!n;if(n)x.focus()}});
 $('dsave').addEventListener('click',async()=>{
  const f=readForm();const msg=$('dmsg');
  if(!db){msg.textContent='Not connected — cannot save yet.';return}
@@ -888,6 +899,7 @@ $('dsave').addEventListener('click',async()=>{
    if(ch.flag==null){if(!keep.length&&before.length&&['Flagged - Minor','Flagged - Out of Service','Shop'].includes(fl))ch.flag='N/A';else if(keep.length&&fl==='N/A')ch.flag='Flagged - Minor'}
   }
  }
+ outStamp(orig,ch);
  const sv=$('dsave'),saved=async()=>{sv.removeAttribute('aria-busy');sv.textContent='✓ Saved';if(!calm.matches)await new Promise(r=>setTimeout(r,380))};
  sv.disabled=true;sv.setAttribute('aria-busy','true');sv.textContent='Saving…';
  try{
@@ -1043,7 +1055,7 @@ $('pform').addEventListener('submit',async e=>{e.preventDefault();
  if(bad.length){$('p_err').textContent=`${bad.length} ${bad.length===1?'problem needs':'problems need'} a unit number or a description. Fill in the red boxes, or untick them.`;$('p_list').querySelector('.need')?.focus();return}
  const by=new Map();for(const i of on){const k=String(unitOf(i.unit).id);if(!by.has(k))by.set(k,[]);by.get(k).push(i)}
  const list=[],back=[];for(const[id,L]of by){const u=unitOf(id),ch={issueList:[...issuesOf(u),...L.map(i=>({id:newIid(),text:i.text.trim(),mechanic:i.mech||'',status:'',priority:'',start:iso(today()),notes:''}))],...legacyClear(u)};
-  const sev=L.map(i=>i.sev).sort((a,b)=>(RANK[b]??0)-(RANK[a]??0))[0];if((RANK[sev]??0)>(RANK[u.flag||'N/A']??0))ch.flag=sev;list.push({id:u.id,ch});back.push({id:u.id,ch:prevOf(u,ch)})}
+  const sev=L.map(i=>i.sev).sort((a,b)=>(RANK[b]??0)-(RANK[a]??0))[0];if((RANK[sev]??0)>(RANK[u.flag||'N/A']??0))ch.flag=sev;outStamp(u,ch);list.push({id:u.id,ch});back.push({id:u.id,ch:prevOf(u,ch)})}
  const msg=`${on.length} ${on.length===1?'problem':'problems'} added to ${list.length===1?'unit '+list[0].id:list.length+' units'}`,kept=PI,text=$('p_text').value,en=pushUndo(msg,()=>writeMany(back),null,null,back);
  PI=[];$('p_text').value='';rd.close();toast(msg,1);
  try{await writeMany(list)}catch(x){const i=undos.indexOf(en);if(i>=0)undos.splice(i,1);updUndo();$('toast').classList.remove('show');if(!rd.open){PI=kept;$('p_text').value=text;openReport();$('p_err').textContent='These were not saved. Try again in a moment.'}}
@@ -1176,7 +1188,7 @@ $('b_auto').addEventListener('change',e=>{const on=e.target.checked;
  if(on&&(!me||!fresh||!units.length||!tables.length)){e.target.checked=false;$('b_err').textContent='The fleet data is still loading. Try again in a moment.';return}
  $('b_err').textContent='';if(!abSet({on,last:on?Date.now():0})){e.target.checked=false;$('b_err').textContent='This browser does not let the page remember settings, so the daily backup cannot be turned on here.';return}
  if(on)saveBackup('fleet-daily-backup');abShow();toast(on?'Daily backup is on. One was saved now as a test.':'Daily backup is off')});
-$('b_csv').onclick=()=>{const cols=['id','type','make','year','length','vin','plate','flag','location','issTxt','mechs','lastFixed','safetyLast','safetyInt','pmbLast','pmbInt','greaseLast','reeferPmbLast','reefer','reeferSerial','compSerial','compType','emissions','notes','updatedAt','updatedByName'];const q=v=>{v=v==null?'':typeof v==='object'?JSON.stringify(v):String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};dl(`fleet-units-${iso(today())}.csv`,'\ufeff'+[cols.join(','),...all().map(u=>cols.map(c=>q(u[c])).join(','))].join('\n'),'text/csv');toast('Spreadsheet saved to your Downloads folder')};
+$('b_csv').onclick=()=>{const cols=['id','type','make','year','length','vin','plate','flag','outSince','location','issTxt','mechs','lastFixed','safetyLast','safetyInt','pmbLast','pmbInt','greaseLast','reeferPmbLast','reefer','reeferSerial','compSerial','compType','emissions','notes','updatedAt','updatedByName'];const q=v=>{v=v==null?'':typeof v==='object'?JSON.stringify(v):String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};dl(`fleet-units-${iso(today())}.csv`,'\ufeff'+[cols.join(','),...all().map(u=>cols.map(c=>q(u[c])).join(','))].join('\n'),'text/csv');toast('Spreadsheet saved to your Downloads folder')};
 $('b_file').addEventListener('change',async()=>{
  $('b_err').textContent='';$('b_sum').textContent='';$('b_restore').hidden=true;pendingRestore=null;
  const f=$('b_file').files[0];if(!f)return;
